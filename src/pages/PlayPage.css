@@ -302,6 +302,41 @@
   white-space: nowrap;
 }
 
+.ptb-tier-btn {
+  border: 1px solid transparent;
+  background: transparent;
+  color: #94a3b8;
+  border-radius: 5px;
+  padding: 2px 7px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ptb-tier-btn:hover {
+  color: #e2e8f0;
+  background: rgba(148, 163, 184, 0.14);
+}
+
+.ptb-tier-btn.active {
+  background: #2563eb;
+  color: #ffffff;
+  border-color: #3b82f6;
+}
+
+.ptb-bpm {
+  font-size: 10px;
+  font-weight: 700;
+  color: #cbd5e1;
+  font-variant-numeric: tabular-nums;
+  padding: 0 3px 0 4px;
+  min-width: 24px;
+  text-align: right;
+  white-space: nowrap;
+}
+
 .pkb-btn,
 .pkb-status {
   border: 1px solid #334155;

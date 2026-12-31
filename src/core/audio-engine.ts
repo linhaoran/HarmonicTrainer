@@ -255,16 +255,22 @@ export class HarmonicaAudioEngine {
   /**
    * Injects synthetic pitch frames into listeners (for hands-free UI/algorithm testing without a mic).
    */
-  public emitSimulatedNote(midi: number, refA4: ReferencePitch = 440): void {
+  public emitSimulatedNote(
+    midi: number,
+    refA4: ReferencePitch = 440,
+    durationMs = 1300
+  ): void {
     const freq = midiToFreq(midi, refA4);
     const baseMs = this.getAudioTimeMs();
-    // Emit 15 frames (~80ms) to comfortably pass 3-frame median + 60ms holdDurationMs
-    for (let i = 0; i < 15; i++) {
+    const stepMs = 12;
+    const totalMs = Math.max(200, Math.round(durationMs));
+    const frameCount = Math.ceil(totalMs / stepMs) + 2;
+    for (let i = 0; i < frameCount; i++) {
       const frame: PitchFrame = {
         frequency: freq,
-        clarity: 0.96,
+        clarity: 0.98,
         rms: 0.08,
-        timestampMs: baseMs + i * 6,
+        timestampMs: baseMs + i * stepMs,
       };
       for (const listener of this.listeners) {
         listener(frame);
@@ -275,7 +281,7 @@ export class HarmonicaAudioEngine {
       frequency: 0,
       clarity: 0,
       rms: 0.001,
-      timestampMs: baseMs + 100,
+      timestampMs: baseMs + frameCount * stepMs + 20,
     };
     for (const listener of this.listeners) {
       listener(silenceFrame);

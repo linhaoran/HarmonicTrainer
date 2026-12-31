@@ -68,6 +68,10 @@ export class PlayAlongEngine {
   private lastMatchedMidi: number | null = null;
   private lastMatchedAtMs = -Infinity;
   private sawSilenceSinceMatch = true;
+  private midiHistory: number[] = [];
+  private holdNoteIndex: number | null = null;
+  private holdStartMs: number | null = null;
+  private holdFirstTimingOffsetMs: number | null = null;
 
   constructor(notes: ParsedNote[], config: PlayAlongConfig, abLoop: ABLoopRange | null = null) {
     this.notes = notes;
@@ -129,6 +133,10 @@ export class PlayAlongEngine {
     this.lastMatchedMidi = null;
     this.lastMatchedAtMs = -Infinity;
     this.sawSilenceSinceMatch = true;
+    this.midiHistory = [];
+    this.holdNoteIndex = null;
+    this.holdStartMs = null;
+    this.holdFirstTimingOffsetMs = null;
     this.phase = countInBeats > 0 ? 'count-in' : 'playing';
 
     return this.buildTickState(currentAudioTimeMs);
@@ -157,10 +165,19 @@ export class PlayAlongEngine {
 
     if (!isValid) {
       this.sawSilenceSinceMatch = true;
+      this.holdNoteIndex = null;
+      this.holdStartMs = null;
+      this.holdFirstTimingOffsetMs = null;
       return;
     }
 
-    const detectedMidi = freqToMidi(frequency, this.config.refA4);
+    const rawMidi = freqToMidi(frequency, this.config.refA4);
+    this.midiHistory.push(rawMidi);
+    if (this.midiHistory.length > 5) {
+      this.midiHistory.shift();
+    }
+    const sortedMidi = [...this.midiHistory].sort((a, b) => a - b);
+    const detectedMidi = sortedMidi[Math.floor(sortedMidi.length / 2)];
 
     // Find the first unevaluated note whose [start - earlyWindowMs, end] window contains timestampMs
     for (let i = this.activeScheduleCursor; i < this.scheduled.length; i++) {
@@ -187,42 +204,66 @@ export class PlayAlongEngine {
         }
 
         const centsError = (detectedMidi - item.note.midi) * 100;
-        const timingOffsetMs = timestampMs - item.expectedStartMs;
         const absCents = Math.abs(centsError);
-        const absTiming = Math.abs(timingOffsetMs);
+        const noteDurMs = item.expectedEndMs - item.expectedStartMs;
+        const minHoldMs = Math.min(400, Math.max(80, Math.round(noteDurMs * 0.4)));
 
+        let pitchOk = false;
         let status: NoteEvalStatus;
         if (absCents <= this.config.centsTolerance) {
-          status = absTiming <= Math.min(95, this.beatDurationMs * 0.25) ? 'perfect' : 'good';
-        } else if (absCents <= this.config.centsTolerance + 25) {
+          pitchOk = true;
+          status = 'perfect';
+        } else if (absCents <= this.config.centsTolerance + 12) {
+          pitchOk = true;
           status = 'good';
         } else {
           status = 'wrong_pitch';
         }
 
-        // Only lock in immediately on pitch hit; for wrong_pitch keep allowing correction if user fixes within 120ms
-        if (status === 'perfect' || status === 'good') {
-          item.evaluated = true;
-          this.lastMatchedMidi = item.note.midi;
-          this.lastMatchedAtMs = timestampMs;
-          this.sawSilenceSinceMatch = false;
-          item.result = {
-            ...item.result,
-            detectedMidi,
-            centsError: Number(centsError.toFixed(1)),
-            timingOffsetMs: Math.round(timingOffsetMs),
-            status,
-          };
+        if (pitchOk) {
+          if (this.holdNoteIndex !== i || this.holdStartMs === null) {
+            this.holdNoteIndex = i;
+            this.holdStartMs = timestampMs;
+            this.holdFirstTimingOffsetMs = timestampMs - item.expectedStartMs;
+          }
+          const heldMs = Math.max(0, timestampMs - this.holdStartMs);
+          if (heldMs >= minHoldMs) {
+            const onsetOffsetMs = this.holdFirstTimingOffsetMs ?? timestampMs - item.expectedStartMs;
+            const absTiming = Math.abs(onsetOffsetMs);
+            if (status === 'perfect' && absTiming > Math.min(75, this.beatDurationMs * 0.2)) {
+              status = 'good';
+            }
+            item.evaluated = true;
+            this.lastMatchedMidi = item.note.midi;
+            this.lastMatchedAtMs = timestampMs;
+            this.sawSilenceSinceMatch = false;
+            this.holdNoteIndex = null;
+            this.holdStartMs = null;
+            this.holdFirstTimingOffsetMs = null;
+            this.midiHistory = [];
+            item.result = {
+              ...item.result,
+              detectedMidi,
+              centsError: Number(centsError.toFixed(1)),
+              timingOffsetMs: Math.round(onsetOffsetMs),
+              status,
+            };
+          }
           break;
-        } else if (item.result.status === 'pending') {
-          // Record wrong pitch provisionally; if never corrected before window closes, remains wrong_pitch
-          item.result = {
-            ...item.result,
-            detectedMidi,
-            centsError: Number(centsError.toFixed(1)),
-            timingOffsetMs: Math.round(timingOffsetMs),
-            status: 'wrong_pitch',
-          };
+        } else {
+          this.holdNoteIndex = null;
+          this.holdStartMs = null;
+          this.holdFirstTimingOffsetMs = null;
+          if (item.result.status === 'pending') {
+            // Record wrong pitch provisionally; if never corrected before window closes, remains wrong_pitch
+            item.result = {
+              ...item.result,
+              detectedMidi,
+              centsError: Number(centsError.toFixed(1)),
+              timingOffsetMs: Math.round(timestampMs - item.expectedStartMs),
+              status: 'wrong_pitch',
+            };
+          }
         }
         break;
       }

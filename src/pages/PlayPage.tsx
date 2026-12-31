@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ParsedNote } from '../types/music';
 import { freqToMidi, midiToPitchName } from '../core/harmonica-map';
-import { SCORE_FONT_ZOOM, useTrainer } from '../context/TrainerContext';
+import { SCORE_FONT_ZOOM, TEMPO_TIER_CONFIG, useTrainer } from '../context/TrainerContext';
 import { SheetMusicView } from '../components/SheetMusicView';
 import { VirtualHarmonica } from '../components/VirtualHarmonica';
 import { TabOverridePopover } from '../components/TabOverridePopover';
@@ -24,8 +24,9 @@ export const PlayPage: React.FC = () => {
     restoreAutoTab,
     mode,
     setMode,
+    tempoTier,
+    setTempoTier,
     tempoBpm,
-    setTempoBpm,
     abLoop,
     setAbLoop,
     activeNoteIndex,
@@ -252,41 +253,22 @@ export const PlayPage: React.FC = () => {
       {/* Center: Unified compact strip (Tempo | Mini Tuner | Key/Octave) + single-line staff */}
       <main className="play-sheet-area">
         <div className="play-sheet-toolbar" onClick={(e) => e.stopPropagation()}>
-          <div className="play-tempo-bar" role="group" aria-label="曲谱速度 Tempo">
+          <div className="play-tempo-bar" role="group" aria-label="曲谱速度档位 Tempo">
             <span className="ptb-label">Tempo</span>
-            <button
-              type="button"
-              className="pkb-btn"
-              disabled={tempoBpm <= 40}
-              onClick={() => setTempoBpm(tempoBpm - 5)}
-              title="降低速度 (-5 BPM)"
-            >
-              -
-            </button>
-            <button
-              type="button"
-              className={`pkb-status ${
-                parsedScore && tempoBpm !== Math.round(parsedScore.tempoBpm) ? 'shifted' : ''
-              }`}
-              onClick={() => parsedScore && setTempoBpm(parsedScore.tempoBpm)}
-              disabled={!parsedScore || tempoBpm === Math.round(parsedScore.tempoBpm)}
-              title={
-                parsedScore
-                  ? `点击恢复原速 (${Math.round(parsedScore.tempoBpm)} BPM)`
-                  : '当前速度'
-              }
-            >
-              {tempoBpm} BPM
-            </button>
-            <button
-              type="button"
-              className="pkb-btn"
-              disabled={tempoBpm >= 240}
-              onClick={() => setTempoBpm(tempoBpm + 5)}
-              title="提高速度 (+5 BPM)"
-            >
-              +
-            </button>
+            {(['beginner', 'practice', 'performance'] as const).map((tier) => (
+              <button
+                key={tier}
+                type="button"
+                className={`ptb-tier-btn ${tempoTier === tier ? 'active' : ''}`}
+                onClick={() => setTempoTier(tier)}
+                title={`${TEMPO_TIER_CONFIG[tier].label} (${Math.round(
+                  TEMPO_TIER_CONFIG[tier].ratio * 100
+                )}%)`}
+              >
+                {TEMPO_TIER_CONFIG[tier].label}
+              </button>
+            ))}
+            <span className="ptb-bpm">{tempoBpm}</span>
           </div>
 
           {settings.showMiniTunerInPlay && (

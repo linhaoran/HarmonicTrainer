@@ -29,9 +29,9 @@ export interface WaitModeSnapshot {
 
 const DEFAULT_CONFIG: WaitModeConfig = {
   rmsGate: 0.012,
-  clarityThreshold: 0.9,
-  centsTolerance: 25,
-  holdDurationMs: 150,
+  clarityThreshold: 0.92,
+  centsTolerance: 18,
+  holdDurationMs: 180,
   reattackDipRatio: 0.45,
   refA4: 440,
   tempoBpm: 90,
@@ -39,13 +39,9 @@ const DEFAULT_CONFIG: WaitModeConfig = {
   autoSkipOutOfRange: false,
 };
 
-function median3(a: number, b: number, c: number): number {
-  if (a > b) {
-    if (b > c) return b;
-    return a > c ? c : a;
-  }
-  if (a > c) return a;
-  return b > c ? c : b;
+function medianOf(values: number[]): number {
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.floor(sorted.length / 2)];
 }
 
 /**
@@ -214,16 +210,14 @@ export class WaitModeFSM {
       return { advanced: false, snapshot: this.getSnapshot() };
     }
 
-    // Convert frequency to fractional MIDI and apply 3-frame median filter
+    // Convert frequency to fractional MIDI and apply 5-frame median filter
     const rawMidi = freqToMidi(frequency, this.config.refA4);
     this.midiHistory.push(rawMidi);
-    if (this.midiHistory.length > 3) {
+    if (this.midiHistory.length > 5) {
       this.midiHistory.shift();
     }
     const filteredMidi =
-      this.midiHistory.length === 3
-        ? median3(this.midiHistory[0], this.midiHistory[1], this.midiHistory[2])
-        : rawMidi;
+      this.midiHistory.length >= 3 ? medianOf(this.midiHistory) : rawMidi;
 
     const centsError = (filteredMidi - target.midi) * 100;
     this.lastDetectedMidi = filteredMidi;
@@ -259,11 +253,8 @@ export class WaitModeFSM {
     if (!this.config.dynamicHoldDuration) return base;
     const bpm = this.config.tempoBpm ?? 90;
     const noteMs = note.durationBeats * (60000 / Math.max(30, bpm));
-    // For rapid passages, shorten gently while keeping a 90ms stability floor
-    if (noteMs <= 220) {
-      return Math.min(base, Math.max(90, Math.round(noteMs * 0.45)));
-    }
-    return base;
+    // Require holding ~50% of written note duration (90ms floor for rapid 16ths, 1200ms cap for whole notes)
+    return Math.min(1200, Math.max(90, Math.round(noteMs * 0.5)));
   }
 
   private advanceNote(currentRms: number): void {

@@ -277,9 +277,9 @@ export const SettingsPage: React.FC = () => {
               >
                 <option value={45}>新手 ±45¢</option>
                 <option value={35}>宽松 ±35¢</option>
-                <option value={30}>标准 ±30¢</option>
-                <option value={25}>默认 ±25¢</option>
-                <option value={15}>严格 ±15¢</option>
+                <option value={25}>标准 ±25¢</option>
+                <option value={18}>默认精确 ±18¢</option>
+                <option value={12}>极严 ±12¢</option>
               </select>
             </div>
 
@@ -293,8 +293,9 @@ export const SettingsPage: React.FC = () => {
               >
                 <option value={0.78}>高音宽松 ≥ 0.78</option>
                 <option value={0.85}>标准 ≥ 0.85</option>
-                <option value={0.9}>默认高精 ≥ 0.90</option>
-                <option value={0.93}>极严抗噪 ≥ 0.93</option>
+                <option value={0.9}>较严 ≥ 0.90</option>
+                <option value={0.92}>默认高精 ≥ 0.92</option>
+                <option value={0.95}>极严抗噪 ≥ 0.95</option>
               </select>
             </div>
 
@@ -314,8 +315,8 @@ export const SettingsPage: React.FC = () => {
 
             <label className="set-toggle-row">
               <span>
-                <strong>快歌动态保持时长</strong>
-                <small>短音符最低保持 90ms 确认</small>
+                <strong>按音长判定保持时长</strong>
+                <small>按乐谱时值吹满约50%（短音最低 90ms）</small>
               </span>
               <input
                 type="checkbox"

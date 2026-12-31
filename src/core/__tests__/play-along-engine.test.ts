@@ -39,12 +39,18 @@ describe('play-along-engine', () => {
     // Note 0 starts at 1000ms, Note 1 starts at 1500ms (earlyWindow starts at 1360ms)
     engine.tick(1005);
 
-    // Hit Note 0 on time at 1010ms
+    // Hit Note 0 on time at 1010ms and sustain >= 200ms (40% of 500ms beat)
     engine.processPitchFrame({
       frequency: midiToFreq(60, 440),
       clarity: 0.96,
       rms: 0.08,
       timestampMs: 1010,
+    });
+    engine.processPitchFrame({
+      frequency: midiToFreq(60, 440),
+      clarity: 0.96,
+      rms: 0.08,
+      timestampMs: 1220,
     });
 
     // Sustained tail still ringing at 1380ms (inside Note 1's early window 1360..1500ms) with NO silence gap
@@ -59,13 +65,19 @@ describe('play-along-engine', () => {
     expect(midState.liveResults[0].status).toBe('perfect');
     expect(midState.liveResults[1].status).toBe('pending'); // Must NOT be prematurely triggered!
 
-    // Now silence gap then clean re-attack at 1510ms
+    // Now silence gap then clean re-attack at 1510ms and sustain >= 200ms
     engine.processPitchFrame({ frequency: 0, clarity: 0, rms: 0.001, timestampMs: 1450 });
     engine.processPitchFrame({
       frequency: midiToFreq(60, 440),
       clarity: 0.96,
       rms: 0.08,
       timestampMs: 1510,
+    });
+    engine.processPitchFrame({
+      frequency: midiToFreq(60, 440),
+      clarity: 0.96,
+      rms: 0.08,
+      timestampMs: 1720,
     });
 
     const finalTick = engine.tick(2200);
@@ -89,10 +101,12 @@ describe('play-along-engine', () => {
 
     engine.start(0);
     engine.tick(10);
-    // Hit note 0 (perfect), miss note 1, wrong pitch on note 2, hit note 3 (perfect)
+    // Hit note 0 (perfect, sustained >= 200ms), miss note 1, wrong pitch on note 2, hit note 3 (perfect, sustained >= 200ms)
     engine.processPitchFrame({ frequency: midiToFreq(60), clarity: 0.96, rms: 0.08, timestampMs: 10 });
+    engine.processPitchFrame({ frequency: midiToFreq(60), clarity: 0.96, rms: 0.08, timestampMs: 220 });
     engine.processPitchFrame({ frequency: midiToFreq(70), clarity: 0.96, rms: 0.08, timestampMs: 1020 });
     engine.processPitchFrame({ frequency: midiToFreq(65), clarity: 0.96, rms: 0.08, timestampMs: 1510 });
+    engine.processPitchFrame({ frequency: midiToFreq(65), clarity: 0.96, rms: 0.08, timestampMs: 1720 });
 
     const { report } = engine.tick(2500);
     expect(report).not.toBeNull();

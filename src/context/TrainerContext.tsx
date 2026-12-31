@@ -40,6 +40,13 @@ import {
 export type AppPage = 'select' | 'play' | 'settings';
 export type ScoreFontSize = 'small' | 'medium' | 'large';
 export type Handedness = 'right' | 'left';
+export type TempoTier = 'beginner' | 'practice' | 'performance';
+
+export const TEMPO_TIER_CONFIG: Record<TempoTier, { label: string; ratio: number }> = {
+  beginner: { label: '初学', ratio: 0.6 },
+  practice: { label: '练习', ratio: 0.8 },
+  performance: { label: '演奏', ratio: 1.0 },
+};
 
 export const SCORE_FONT_ZOOM: Record<ScoreFontSize, number> = {
   small: 0.72,
@@ -77,9 +84,9 @@ function loadSettings(): PersistedSettings {
   const defaults: PersistedSettings = {
     harmonicaType: '12-hole',
     refA4: 440,
-    centsTolerance: 25,
+    centsTolerance: 18,
     rmsGate: 0.012,
-    clarityThreshold: 0.9,
+    clarityThreshold: 0.92,
     tabStyle: 'paren',
     scoreFontSize: 'medium',
     handedness: 'right',
@@ -131,6 +138,8 @@ export interface TrainerContextValue {
   // Practice Mode & Controls
   mode: PracticeMode;
   setMode: (m: PracticeMode) => void;
+  tempoTier: TempoTier;
+  setTempoTier: (tier: TempoTier) => void;
   tempoBpm: number;
   setTempoBpm: (bpm: number) => void;
   abLoop: ABLoopRange;
@@ -187,7 +196,8 @@ export const TrainerProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   // Mode, Tempo & AB loop
   const [mode, setModeState] = useState<PracticeMode>('wait');
-  const [tempoBpm, setTempoBpmState] = useState<number>(96);
+  const [tempoTier, setTempoTierState] = useState<TempoTier>('practice');
+  const [tempoBpm, setTempoBpmState] = useState<number>(Math.round(96 * TEMPO_TIER_CONFIG.practice.ratio));
   const [abLoop, setAbLoop] = useState<ABLoopRange>({
     enabled: false,
     startMeasure: 1,
@@ -295,11 +305,16 @@ export const TrainerProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const currentNote = optimizedNotes[activeNoteIndex] || null;
   const nextNote = optimizedNotes[activeNoteIndex + 1] || null;
 
-  // Sync tempoBpm whenever a new score is loaded
+  // Sync tempoBpm whenever a new score loads or tempoTier changes
   useEffect(() => {
     if (!parsedScore?.tempoBpm) return;
-    setTempoBpmState(Math.max(40, Math.min(240, Math.round(parsedScore.tempoBpm))));
-  }, [selectedSampleId, parsedScore?.tempoBpm]);
+    const ratio = TEMPO_TIER_CONFIG[tempoTier].ratio;
+    setTempoBpmState(Math.max(40, Math.min(240, Math.round(parsedScore.tempoBpm * ratio))));
+  }, [selectedSampleId, parsedScore?.tempoBpm, tempoTier]);
+
+  const setTempoTier = useCallback((tier: TempoTier) => {
+    setTempoTierState(tier);
+  }, []);
 
   const setTempoBpm = useCallback((bpm: number) => {
     setTempoBpmState(Math.max(40, Math.min(240, Math.round(bpm))));
@@ -336,7 +351,7 @@ export const TrainerProvider: React.FC<{ children: React.ReactNode }> = ({ child
       rmsGate: settings.rmsGate,
       clarityThreshold: settings.clarityThreshold,
       centsTolerance: settings.centsTolerance,
-      holdDurationMs: 150,
+      holdDurationMs: 180,
       reattackDipRatio: 0.45,
       refA4: settings.refA4,
       tempoBpm,
@@ -544,7 +559,7 @@ export const TrainerProvider: React.FC<{ children: React.ReactNode }> = ({ child
       optimizedNotes,
       {
         baseBpm: tempoBpm,
-        speedRate: settings.speedRate,
+        speedRate: 1.0,
         beatsPerMeasure: parsedScore.beatsPerMeasure,
         countInBeats: parsedScore.beatsPerMeasure,
         rmsGate: settings.rmsGate,
@@ -653,7 +668,11 @@ export const TrainerProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const beatSec = 60 / Math.max(40, Math.min(240, tempoBpm));
     const durationSec = Math.max(0.12, currentNote.durationBeats * beatSec * 0.94);
     audioEngineRef.current.playReferenceNote(currentNote.midi, settings.refA4, durationSec);
-    audioEngineRef.current.emitSimulatedNote(currentNote.midi, settings.refA4);
+    audioEngineRef.current.emitSimulatedNote(
+      currentNote.midi,
+      settings.refA4,
+      durationSec * 1000
+    );
   }, [currentNote, settings.refA4, tempoBpm]);
 
   const value: TrainerContextValue = {
@@ -677,6 +696,8 @@ export const TrainerProvider: React.FC<{ children: React.ReactNode }> = ({ child
     restoreAutoTab,
     mode,
     setMode,
+    tempoTier,
+    setTempoTier,
     tempoBpm,
     setTempoBpm,
     abLoop,
