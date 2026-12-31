@@ -1,7 +1,7 @@
 {
   "name": "harmonic-trainer",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "description": "端侧实时半音阶口琴跟练 App（MusicXML/MIDI 解析、呼吸平衡指法优化、AudioWorklet + YIN 实时识音）",
   "scripts": {
@@ -19,6 +19,7 @@
   "dependencies": {
     "@capacitor/android": "^6.2.0",
     "@capacitor/core": "^6.2.0",
+    "@capacitor/screen-orientation": "^6.0.0",
     "jszip": "^3.10.1",
     "opensheetmusicdisplay": "^1.8.9",
     "react": "^18.3.1",

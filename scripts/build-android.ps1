@@ -46,10 +46,10 @@ if (-not (Test-Path 'android')) {
   Write-Host '[3/5] 检测到已有 android/ 工程，跳过初始化。' -ForegroundColor DarkGray
 }
 
-# 4. 自动注入麦克风录音权限到 AndroidManifest.xml
+# 4. 自动注入麦克风录音权限与默认横屏配置到 AndroidManifest.xml
 $manifestPath = 'android\app\src\main\AndroidManifest.xml'
 if (Test-Path $manifestPath) {
-  Write-Host '[4/5] 校验并注入 RECORD_AUDIO / MODIFY_AUDIO_SETTINGS 权限...' -ForegroundColor Yellow
+  Write-Host '[4/5] 校验并注入麦克风权限及默认横屏配置...' -ForegroundColor Yellow
   $manifest = Get-Content -Raw -Encoding UTF8 $manifestPath
   $permissionsToEnsure = @(
     '<uses-permission android:name="android.permission.RECORD_AUDIO" />',
@@ -63,9 +63,13 @@ if (Test-Path $manifestPath) {
       $changed = $true
     }
   }
+  if ($manifest -notmatch 'android:screenOrientation=') {
+    $manifest = $manifest -replace '(<activity\b)', "`$1 android:screenOrientation=`"sensorLandscape`""
+    $changed = $true
+  }
   if ($changed) {
     Set-Content -Path $manifestPath -Value $manifest -Encoding UTF8
-    Write-Host '已自动向 AndroidManifest.xml 写入麦克风权限。' -ForegroundColor Green
+    Write-Host '已自动更新 AndroidManifest.xml（麦克风权限 + 默认横屏）。' -ForegroundColor Green
   }
 }
 

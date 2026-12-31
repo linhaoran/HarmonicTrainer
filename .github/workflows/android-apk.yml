@@ -31,13 +31,14 @@ jobs:
       - name: Build web assets
         run: npm run build
 
-      - name: Add Capacitor Android & inject microphone permissions
+      - name: Add Capacitor Android & inject permissions + default landscape
         run: |
           if [ ! -d "android" ]; then
             npx cap add android
           fi
           MANIFEST="android/app/src/main/AndroidManifest.xml"
           grep -q 'RECORD_AUDIO' "$MANIFEST" || sed -i 's|<application|<uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    <uses-feature android:name="android.hardware.microphone" android:required="true" />\n    <application|' "$MANIFEST"
+          grep -q 'android:screenOrientation=' "$MANIFEST" || sed -i 's|<activity|<activity android:screenOrientation="sensorLandscape"|' "$MANIFEST"
           npx cap sync android
 
       - name: Build Debug APK

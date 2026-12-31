@@ -7,6 +7,12 @@ interface SheetMusicViewProps {
   musicXml: string;
   notes: ParsedNote[];
   activeNoteIndex: number;
+  /** Physical writtenStartBeat of the first measure in `musicXml` when using rolling window mode */
+  windowStartBeat?: number;
+  /** Compact performance mode: hides title/composer & renders crisp horizontal sight-reading strip */
+  compactMode?: boolean;
+  /** Optional single horizontal staffline layout (ideal for 2-4 measure landscape window) */
+  singleLine?: boolean;
   zoom?: number;
   onNoteClick?: (note: ParsedNote, anchorPos: { x: number; y: number }) => void;
 }
@@ -14,14 +20,18 @@ interface SheetMusicViewProps {
 /**
  * OpenSheetMusicDisplay (OSMD) Sheet Music Renderer
  * - React 18 StrictMode safe (render token guard)
- * - Syncs cursor by writtenBeat (currentTimeStamp.RealValue * 4) with automatic reset() on repeat jump-back
- * - Restores outer container scrollTop on re-render (zero scroll jump when editing tab overrides)
- * - Supports GetNearestNote() click picking to open enharmonic TabOverridePopover
+ * - Supports rolling measure window via `windowStartBeat` offset
+ * - Syncs cursor by relative writtenBeat with automatic reset() on repeat jump-back
+ * - Restores outer container scrollTop on re-render
+ * - Supports GetNearestNote() click picking mapped back to full-score writtenBeat
  */
 export const SheetMusicView: React.FC<SheetMusicViewProps> = ({
   musicXml,
   notes,
   activeNoteIndex,
+  windowStartBeat = 0,
+  compactMode = false,
+  singleLine = false,
   zoom = 1.0,
   onNoteClick,
 }) => {
@@ -29,15 +39,17 @@ export const SheetMusicView: React.FC<SheetMusicViewProps> = ({
   const osmdHostRef = useRef<HTMLDivElement | null>(null);
   const osmdRef = useRef<OpenSheetMusicDisplay | null>(null);
   const renderTokenRef = useRef<number>(0);
-  const prevWrittenBeatRef = useRef<number>(-1);
+  const prevRelBeatRef = useRef<number>(-1);
   const isReadyRef = useRef<boolean>(false);
 
   const [loading, setLoading] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const syncCursorToBeat = (targetWrittenBeat: number, forceReset = false) => {
+  const syncCursorToBeat = (absWrittenBeat: number, forceReset = false) => {
     const osmd = osmdRef.current;
     if (!osmd || !isReadyRef.current || !osmd.cursor) return;
+
+    const targetRelBeat = Math.max(0, absWrittenBeat - windowStartBeat);
 
     try {
       const cursor = osmd.cursor;
@@ -45,8 +57,8 @@ export const SheetMusicView: React.FC<SheetMusicViewProps> = ({
 
       const needReset =
         forceReset ||
-        prevWrittenBeatRef.current < 0 ||
-        targetWrittenBeat < prevWrittenBeatRef.current - 0.005;
+        prevRelBeatRef.current < 0 ||
+        targetRelBeat < prevRelBeatRef.current - 0.005;
 
       if (needReset) {
         cursor.reset();
@@ -56,22 +68,22 @@ export const SheetMusicView: React.FC<SheetMusicViewProps> = ({
       const MAX_STEPS = 4000;
       while (!cursor.iterator.EndReached && guard < MAX_STEPS) {
         const currentBeat = cursor.iterator.currentTimeStamp.RealValue * 4;
-        if (currentBeat >= targetWrittenBeat - 0.015) {
+        if (currentBeat >= targetRelBeat - 0.015) {
           break;
         }
         cursor.next();
         guard++;
       }
 
-      prevWrittenBeatRef.current = targetWrittenBeat;
+      prevRelBeatRef.current = targetRelBeat;
 
-      // Gently keep cursor visible inside scroll container
+      // Gently keep cursor visible inside scroll container when not in single-line mode
       const container = scrollContainerRef.current;
       const cursorEl = cursor.cursorElement;
       if (container && cursorEl) {
         const cRect = container.getBoundingClientRect();
         const eRect = cursorEl.getBoundingClientRect();
-        if (eRect.top < cRect.top + 36 || eRect.bottom > cRect.bottom - 36) {
+        if (eRect.top < cRect.top + 24 || eRect.bottom > cRect.bottom - 24) {
           const offset = eRect.top - cRect.top - cRect.height * 0.35;
           container.scrollTop += offset;
         }
@@ -98,18 +110,19 @@ export const SheetMusicView: React.FC<SheetMusicViewProps> = ({
     const osmd = new OpenSheetMusicDisplay(host, {
       autoResize: true,
       backend: 'svg',
-      drawTitle: true,
+      drawTitle: !compactMode,
       drawSubtitle: false,
-      drawComposer: true,
+      drawComposer: !compactMode,
       drawCredits: false,
       drawPartNames: false,
       drawLyrics: true,
       followCursor: false,
+      renderSingleHorizontalStaffline: singleLine,
       cursorsOptions: [
         {
           type: 0,
           color: '#38bdf8',
-          alpha: 0.38,
+          alpha: 0.42,
           follow: false,
         },
       ],
@@ -123,10 +136,9 @@ export const SheetMusicView: React.FC<SheetMusicViewProps> = ({
         osmd.zoom = zoom;
         osmd.render();
         isReadyRef.current = true;
-        prevWrittenBeatRef.current = -1;
+        prevRelBeatRef.current = -1;
 
-        // Restore scrollTop to prevent visual jump on tab override re-render
-        if (scrollContainerRef.current) {
+        if (scrollContainerRef.current && !singleLine) {
           scrollContainerRef.current.scrollTop = savedScrollTop;
         }
 
@@ -143,18 +155,18 @@ export const SheetMusicView: React.FC<SheetMusicViewProps> = ({
       });
 
     return () => {
-      // Increment token on unmount/rerun to cancel stale async loads
       renderTokenRef.current++;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [musicXml, zoom]);
+  }, [musicXml, zoom, compactMode, singleLine]);
 
-  // Sync OSMD cursor whenever activeNoteIndex changes
+  // Sync OSMD cursor whenever activeNoteIndex or windowStartBeat changes
   useEffect(() => {
     const activeNote = notes[activeNoteIndex];
     if (!activeNote) return;
     syncCursorToBeat(activeNote.writtenBeat);
-  }, [activeNoteIndex, notes]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeNoteIndex, notes, windowStartBeat]);
 
   // Click note picking via OSMD GraphicSheet.GetNearestNote()
   const handleContainerClick = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -170,7 +182,6 @@ export const SheetMusicView: React.FC<SheetMusicViewProps> = ({
     const clickX = e.clientX - svgRect.left;
     const clickY = e.clientY - svgRect.top;
 
-    // OSMD internal coordinate system is in units of 10px * zoom
     const unitPx = 10 * (osmd.zoom || 1);
     const osmdPoint = new PointF2D(clickX / unitPx, clickY / unitPx);
 
@@ -179,10 +190,11 @@ export const SheetMusicView: React.FC<SheetMusicViewProps> = ({
       if (!nearest || !nearest.sourceNote) return;
 
       const absTs = nearest.sourceNote.getAbsoluteTimestamp?.();
-      const clickedWrittenBeat = absTs ? absTs.RealValue * 4 : null;
-      if (clickedWrittenBeat === null) return;
+      const clickedRelBeat = absTs ? absTs.RealValue * 4 : null;
+      if (clickedRelBeat === null) return;
 
-      // Match closest ParsedNote by writtenBeat
+      const clickedWrittenBeat = clickedRelBeat + windowStartBeat;
+
       let bestNote: ParsedNote | null = null;
       let bestDiff = Infinity;
       for (const n of notes) {
@@ -202,23 +214,25 @@ export const SheetMusicView: React.FC<SheetMusicViewProps> = ({
   };
 
   return (
-    <div className="sheet-shell">
-      <div className="sheet-hint-bar">
-        <span>点击谱面任意音符可切换同音异位指法或跳转起点</span>
-        {notes[activeNoteIndex] && (
-          <span className="sheet-progress-tag">
-            第 {notes[activeNoteIndex].measureNumber} 小节 · 音符 {activeNoteIndex + 1} /{' '}
-            {notes.length}
-          </span>
-        )}
-      </div>
+    <div className={`sheet-shell ${compactMode ? 'sheet-shell-compact' : ''}`}>
+      {!compactMode && (
+        <div className="sheet-hint-bar">
+          <span>点击谱面任意音符可切换同音异位指法或跳转起点</span>
+          {notes[activeNoteIndex] && (
+            <span className="sheet-progress-tag">
+              第 {notes[activeNoteIndex].measureNumber} 小节 · 音符 {activeNoteIndex + 1} /{' '}
+              {notes.length}
+            </span>
+          )}
+        </div>
+      )}
 
       <div
         ref={scrollContainerRef}
-        className="sheet-scroll-area"
+        className={`sheet-scroll-area ${compactMode ? 'sheet-scroll-compact' : ''}`}
         onClick={handleContainerClick}
       >
-        {loading && <div className="sheet-overlay-msg">正在排版五线谱与口琴指法...</div>}
+        {loading && <div className="sheet-overlay-msg">正在排版乐谱...</div>}
         {errorMsg && <div className="sheet-overlay-msg sheet-error">{errorMsg}</div>}
         <div ref={osmdHostRef} className="sheet-osmd-host" />
       </div>
