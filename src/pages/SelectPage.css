@@ -369,6 +369,34 @@
   cursor: not-allowed;
 }
 
+.sel-tr-btns {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+.sel-tr-btns button {
+  border: 1px solid #334155;
+  background: #1b2436;
+  color: #e2e8f0;
+  border-radius: 7px;
+  padding: 6px 4px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sel-tr-btns button.active {
+  background: #2563eb;
+  border-color: #3b82f6;
+  color: #ffffff;
+}
+
+.sel-tr-btns button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 @media (max-width: 720px) {
   .sel-grid {
     grid-template-columns: 1fr;

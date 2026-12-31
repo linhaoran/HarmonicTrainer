@@ -15,7 +15,10 @@ export const PlayPage: React.FC = () => {
     settings,
     parsedScore,
     optimizedNotes,
+    rangeAnalysis,
     renderedXml,
+    transposeSemitones,
+    applyTranspose,
     overrides,
     selectTabOverride,
     restoreAutoTab,
@@ -273,8 +276,68 @@ export const PlayPage: React.FC = () => {
         </div>
       )}
 
-      {/* Center: Continuous single-line staff anchored at left 1/3 */}
+      {/* Center: Continuous single-line staff anchored at left 1/3 + floating Key/Octave bar */}
       <main className="play-sheet-area">
+        <div
+          className="play-key-bar"
+          role="group"
+          aria-label="曲谱升降调与八度移位"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <button
+            type="button"
+            className="pkb-btn pkb-oct"
+            disabled={transposeSemitones <= -24}
+            onClick={() => applyTranspose(-12)}
+            title="降一个八度 (-12 半音)"
+          >
+            -8度
+          </button>
+          <button
+            type="button"
+            className="pkb-btn"
+            disabled={transposeSemitones <= -24}
+            onClick={() => applyTranspose(-1)}
+            title="降半音 (-1 Key)"
+          >
+            Key-
+          </button>
+          <button
+            type="button"
+            className={`pkb-status ${transposeSemitones !== 0 ? 'shifted' : ''}`}
+            onClick={() => applyTranspose(0, true)}
+            disabled={transposeSemitones === 0}
+            title={transposeSemitones === 0 ? '当前为原调' : '点击还原原调'}
+          >
+            {transposeSemitones === 0
+              ? '原调'
+              : `${transposeSemitones > 0 ? '+' : ''}${transposeSemitones}`}
+          </button>
+          <button
+            type="button"
+            className="pkb-btn"
+            disabled={transposeSemitones >= 24}
+            onClick={() => applyTranspose(1)}
+            title="升半音 (+1 Key)"
+          >
+            Key+
+          </button>
+          <button
+            type="button"
+            className="pkb-btn pkb-oct"
+            disabled={transposeSemitones >= 24}
+            onClick={() => applyTranspose(12)}
+            title="升一个八度 (+12 半音)"
+          >
+            +8度
+          </button>
+          {!rangeAnalysis.isFullyPlayable && (
+            <span className="pkb-warn" title="部分音符超出当前口琴音域">
+              超音域 {rangeAnalysis.outOfRangeCount}
+            </span>
+          )}
+        </div>
+
         <SheetMusicView
           musicXml={renderedXml}
           notes={optimizedNotes}

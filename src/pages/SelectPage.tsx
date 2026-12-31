@@ -214,6 +214,54 @@ export const SelectPage: React.FC = () => {
               </div>
             )}
 
+            {/* Always-visible Key & Octave transposition row */}
+            <div className="sel-row">
+              <label>
+                升降 Key / 八度移位 (
+                {transposeSemitones === 0
+                  ? '原调'
+                  : `${transposeSemitones > 0 ? '+' : ''}${transposeSemitones} 半音`}
+                )
+              </label>
+              <div className="sel-tr-btns">
+                <button
+                  type="button"
+                  disabled={transposeSemitones <= -24}
+                  onClick={() => applyTranspose(-12)}
+                >
+                  -8度
+                </button>
+                <button
+                  type="button"
+                  disabled={transposeSemitones <= -24}
+                  onClick={() => applyTranspose(-1)}
+                >
+                  Key-
+                </button>
+                <button
+                  type="button"
+                  className={transposeSemitones === 0 ? 'active' : ''}
+                  onClick={() => applyTranspose(0, true)}
+                >
+                  原调
+                </button>
+                <button
+                  type="button"
+                  disabled={transposeSemitones >= 24}
+                  onClick={() => applyTranspose(1)}
+                >
+                  Key+
+                </button>
+                <button
+                  type="button"
+                  disabled={transposeSemitones >= 24}
+                  onClick={() => applyTranspose(12)}
+                >
+                  +8度
+                </button>
+              </div>
+            </div>
+
             {/* Practice mode selection */}
             <div className="sel-row">
               <label>练习模式</label>
