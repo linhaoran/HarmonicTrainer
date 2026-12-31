@@ -35,6 +35,7 @@ interface HarmonicUpdaterBridge {
   getAppVersion?: () => string;
   downloadAndInstall?: (apkUrl: string) => void;
   setKeepScreenOn?: (keepOn: boolean) => void;
+  fetchUrl?: (url: string, requestId: string) => void;
 }
 
 declare global {
@@ -119,9 +120,60 @@ function buildManifestUrl(repoOverride?: string): string {
   return `${host}/${cleanedRepo}/releases/download/latest/version.json?t=${Date.now()}`;
 }
 
+function decodeBase64Utf8(b64: string): string {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) {
+    bytes[i] = bin.charCodeAt(i);
+  }
+  return new TextDecoder('utf-8').decode(bytes);
+}
+
+async function fetchManifestText(url: string): Promise<{ ok: boolean; status: number; text: string }> {
+  const bridge = window.HarmonicUpdater;
+  if (bridge && typeof bridge.fetchUrl === 'function') {
+    return new Promise((resolve, reject) => {
+      const id = `upd_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      const timer = window.setTimeout(() => {
+        window.removeEventListener('app-update-fetch', handler);
+        reject(new Error('检查更新超时，请检查网络连接'));
+      }, 25000);
+
+      const handler = (e: Event) => {
+        const detail = (e as CustomEvent<{
+          id: string;
+          ok: boolean;
+          status: number;
+          bodyB64: string;
+          error: string;
+        }>).detail;
+        if (!detail || detail.id !== id) return;
+        window.clearTimeout(timer);
+        window.removeEventListener('app-update-fetch', handler);
+        if (detail.error) {
+          reject(new Error(detail.error));
+          return;
+        }
+        resolve({
+          ok: detail.ok,
+          status: detail.status,
+          text: detail.bodyB64 ? decodeBase64Utf8(detail.bodyB64) : '',
+        });
+      };
+
+      window.addEventListener('app-update-fetch', handler);
+      bridge.fetchUrl!(url, id);
+    });
+  }
+
+  const resp = await fetch(url, { cache: 'no-store' });
+  const text = await resp.text();
+  return { ok: resp.ok, status: resp.status, text };
+}
+
 export async function checkForAppUpdate(repoOverride?: string): Promise<UpdateCheckResult> {
   const manifestUrl = buildManifestUrl(repoOverride);
-  const resp = await fetch(manifestUrl, { cache: 'no-store' });
+  const resp = await fetchManifestText(manifestUrl);
   if (resp.status === 404) {
     throw new Error('未找到 latest Release，请先推送一次代码等待 GitHub Actions 完成发布。');
   }
@@ -129,7 +181,7 @@ export async function checkForAppUpdate(repoOverride?: string): Promise<UpdateCh
     throw new Error(`检查更新失败（HTTP ${resp.status}）`);
   }
 
-  const remote = (await resp.json()) as RemoteAppVersion;
+  const remote = JSON.parse(resp.text) as RemoteAppVersion;
   if (!remote || typeof remote.versionCode !== 'number' || !remote.apkUrl) {
     throw new Error('远端 version.json 格式无效');
   }

@@ -207,6 +207,84 @@ public class MainActivity extends BridgeActivity {
         }
 
         @JavascriptInterface
+        public void fetchUrl(String targetUrl, String requestId) {
+            new Thread(() -> {
+                HttpURLConnection conn = null;
+                try {
+                    String currentUrl = targetUrl == null ? "" : targetUrl.trim();
+                    for (int i = 0; i < 6; i++) {
+                        URL url = new URL(currentUrl);
+                        conn = (HttpURLConnection) url.openConnection();
+                        conn.setInstanceFollowRedirects(true);
+                        conn.setConnectTimeout(15000);
+                        conn.setReadTimeout(20000);
+                        conn.setRequestProperty("User-Agent", "HarmonicTrainer-Updater");
+                        conn.setRequestProperty("Cache-Control", "no-cache");
+                        int code = conn.getResponseCode();
+                        if (code == HttpURLConnection.HTTP_MOVED_PERM
+                            || code == HttpURLConnection.HTTP_MOVED_TEMP
+                            || code == HttpURLConnection.HTTP_SEE_OTHER
+                            || code == 307
+                            || code == 308) {
+                            String loc = conn.getHeaderField("Location");
+                            conn.disconnect();
+                            if (loc == null) break;
+                            currentUrl = loc;
+                            continue;
+                        }
+                        InputStream stream = (code >= 200 && code < 300)
+                            ? conn.getInputStream()
+                            : conn.getErrorStream();
+                        java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
+                        if (stream != null) {
+                            byte[] buf = new byte[8192];
+                            int len;
+                            while ((len = stream.read(buf)) != -1) {
+                                baos.write(buf, 0, len);
+                            }
+                            stream.close();
+                        }
+                        String bodyB64 = android.util.Base64.encodeToString(
+                            baos.toByteArray(),
+                            android.util.Base64.NO_WRAP
+                        );
+                        boolean ok = code >= 200 && code < 300;
+                        String js = "window.dispatchEvent(new CustomEvent('app-update-fetch',{detail:{id:'"
+                            + requestId + "',ok:" + ok + ",status:" + code + ",bodyB64:'" + bodyB64 + "',error:''}}));";
+                        runOnUiThread(() -> {
+                            if (getBridge() != null && getBridge().getWebView() != null) {
+                                getBridge().getWebView().evaluateJavascript(js, null);
+                            }
+                        });
+                        return;
+                    }
+                    String js = "window.dispatchEvent(new CustomEvent('app-update-fetch',{detail:{id:'"
+                        + requestId + "',ok:false,status:0,bodyB64:'',error:'重定向次数过多'}}));";
+                    runOnUiThread(() -> {
+                        if (getBridge() != null && getBridge().getWebView() != null) {
+                            getBridge().getWebView().evaluateJavascript(js, null);
+                        }
+                    });
+                } catch (Exception e) {
+                    String safeErr = e.getMessage() == null ? "网络请求失败" : e.getMessage()
+                        .replace("\\\\", "\\\\\\\\")
+                        .replace("'", "\\\\'")
+                        .replace("\\n", " ")
+                        .replace("\\r", " ");
+                    String js = "window.dispatchEvent(new CustomEvent('app-update-fetch',{detail:{id:'"
+                        + requestId + "',ok:false,status:0,bodyB64:'',error:'" + safeErr + "'}}));";
+                    runOnUiThread(() -> {
+                        if (getBridge() != null && getBridge().getWebView() != null) {
+                            getBridge().getWebView().evaluateJavascript(js, null);
+                        }
+                    });
+                } finally {
+                    if (conn != null) conn.disconnect();
+                }
+            }).start();
+        }
+
+        @JavascriptInterface
         public void downloadAndInstall(String apkUrl) {
             if (apkUrl == null || apkUrl.trim().isEmpty()) {
                 emitUpdateEvent("error", 0, "无效的 APK 下载地址");
