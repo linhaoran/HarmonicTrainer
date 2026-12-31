@@ -275,17 +275,17 @@
 /* Compact harmonica padding inside landscape phone viewport */
 @media (max-height: 520px) {
   .play-page {
-    padding: 4px 8px 6px;
+    padding: max(4px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
     gap: 4px;
   }
   .play-harmonica-dock .vh-wrapper {
-    padding: 7px 12px 9px;
+    padding: 6px 12px 8px;
   }
   .play-harmonica-dock .vh-header {
-    margin-bottom: 6px;
+    margin-bottom: 4px;
   }
   .play-harmonica-dock .vh-hole {
-    height: 44px;
+    height: 40px;
   }
 }
 
@@ -296,4 +296,69 @@
   .pmt-meta {
     display: none;
   }
+}
+
+/* Replay Confirmation Modal */
+.play-replay-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(5, 8, 15, 0.72);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 60;
+  padding: 16px;
+}
+
+.play-replay-card {
+  width: 100%;
+  max-width: 340px;
+  background: #141c2c;
+  border: 1px solid #2b3c58;
+  border-radius: 14px;
+  padding: 20px 22px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+  text-align: center;
+}
+
+.play-replay-card h3 {
+  margin: 0 0 8px;
+  font-size: 18px;
+  color: #f8fafc;
+}
+
+.play-replay-card p {
+  margin: 0 0 18px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #94a3b8;
+}
+
+.play-replay-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+.play-replay-cancel,
+.play-replay-confirm {
+  flex: 1;
+  border-radius: 9px;
+  padding: 9px 14px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.play-replay-cancel {
+  border: 1px solid #334155;
+  background: #1e293b;
+  color: #cbd5e1;
+}
+
+.play-replay-confirm {
+  border: 1px solid #3b82f6;
+  background: #2563eb;
+  color: #ffffff;
 }

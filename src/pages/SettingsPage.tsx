@@ -1,7 +1,7 @@
 import React from 'react';
 import { ReferencePitch, TabNotationStyle } from '../types/music';
 import { ScreenOrientationMode } from '../core/orientation';
-import { useTrainer } from '../context/TrainerContext';
+import { ScoreFontSize, useTrainer } from '../context/TrainerContext';
 import { HarmonicaTuner } from '../components/HarmonicaTuner';
 import './SettingsPage.css';
 
@@ -11,11 +11,10 @@ const ORIENTATION_OPTIONS: Array<{ value: ScreenOrientationMode; label: string }
   { value: 'auto', label: '跟随系统' },
 ];
 
-const WINDOW_OPTIONS: Array<{ value: number; label: string }> = [
-  { value: 2, label: '2 小节' },
-  { value: 3, label: '3 小节' },
-  { value: 4, label: '4 小节（默认）' },
-  { value: 0, label: '完整乐谱' },
+const FONT_SIZE_OPTIONS: Array<{ value: ScoreFontSize; label: string }> = [
+  { value: 'small', label: '小' },
+  { value: 'medium', label: '中（默认）' },
+  { value: 'large', label: '大' },
 ];
 
 export const SettingsPage: React.FC = () => {
@@ -75,16 +74,16 @@ export const SettingsPage: React.FC = () => {
 
           <div className="set-item">
             <div>
-              <strong>演奏页同屏显示小节数</strong>
-              <small>仅展示最近小节，自动翻页不遮挡视线</small>
+              <strong>曲谱字体大小</strong>
+              <small>调节演奏页五线谱与吹吸标注的显示缩放</small>
             </div>
             <div className="set-seg">
-              {WINDOW_OPTIONS.map((opt) => (
+              {FONT_SIZE_OPTIONS.map((opt) => (
                 <button
                   key={opt.value}
                   type="button"
-                  className={settings.measuresPerWindow === opt.value ? 'active' : ''}
-                  onClick={() => updateSettings({ measuresPerWindow: opt.value })}
+                  className={settings.scoreFontSize === opt.value ? 'active' : ''}
+                  onClick={() => updateSettings({ scoreFontSize: opt.value })}
                 >
                   {opt.label}
                 </button>

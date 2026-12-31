@@ -26,7 +26,6 @@ import { parseMusicXML } from '../core/musicxml-parser';
 import { optimizeHarmonicaTabs } from '../core/tab-optimizer';
 import { injectTabsIntoMusicXML } from '../core/tab-lyric-injector';
 import { analyzeScoreRange, transposeMusicXML } from '../core/score-transposer';
-import { sliceMusicXMLWindow, ScoreWindowSlice } from '../core/score-window';
 import { getHoleNotes } from '../core/harmonica-map';
 import { HarmonicaAudioEngine } from '../core/audio-engine';
 import { NoiseCalibrationResult, NoiseCalibrator } from '../core/noise-calibrator';
@@ -39,6 +38,13 @@ import {
 } from '../core/orientation';
 
 export type AppPage = 'select' | 'play' | 'settings';
+export type ScoreFontSize = 'small' | 'medium' | 'large';
+
+export const SCORE_FONT_ZOOM: Record<ScoreFontSize, number> = {
+  small: 0.72,
+  medium: 0.92,
+  large: 1.16,
+};
 
 export interface PersistedSettings {
   harmonicaType: HarmonicaType;
@@ -47,8 +53,8 @@ export interface PersistedSettings {
   rmsGate: number;
   clarityThreshold: number;
   tabStyle: TabNotationStyle;
-  /** Number of measures displayed at once on Play page (2, 3, 4, or 0 for full score) */
-  measuresPerWindow: number;
+  /** Sheet music zoom preset: small / medium / large */
+  scoreFontSize: ScoreFontSize;
   speedRate: number;
   dynamicHoldDuration: boolean;
   autoSkipOutOfRange: boolean;
@@ -68,7 +74,7 @@ function loadSettings(): PersistedSettings {
     rmsGate: 0.012,
     clarityThreshold: 0.85,
     tabStyle: 'paren',
-    measuresPerWindow: 4,
+    scoreFontSize: 'medium',
     speedRate: 1.0,
     dynamicHoldDuration: true,
     autoSkipOutOfRange: false,
@@ -103,7 +109,6 @@ export interface TrainerContextValue {
   optimizedNotes: ParsedNote[];
   rangeAnalysis: RangeAnalysis;
   renderedXml: string;
-  windowSlice: ScoreWindowSlice;
   transposeSemitones: number;
   overrides: Record<string, TabOption>;
   selectSample: (sampleId: string) => void;
@@ -274,19 +279,6 @@ export const TrainerProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const currentNote = optimizedNotes[activeNoteIndex] || null;
   const nextNote = optimizedNotes[activeNoteIndex + 1] || null;
-  const activeMeasureNumber = currentNote?.measureNumber ?? 1;
-
-  // Rolling measure window slice (only recalculates when page changes or renderedXml changes!)
-  const windowSlice = useMemo(
-    () =>
-      sliceMusicXMLWindow(
-        renderedXml,
-        parsedScore?.selectedPartId,
-        activeMeasureNumber,
-        settings.measuresPerWindow
-      ),
-    [renderedXml, parsedScore?.selectedPartId, activeMeasureNumber, settings.measuresPerWindow]
-  );
 
   // Keep AB loop bounds valid
   useEffect(() => {
@@ -640,7 +632,6 @@ export const TrainerProvider: React.FC<{ children: React.ReactNode }> = ({ child
     optimizedNotes,
     rangeAnalysis,
     renderedXml,
-    windowSlice,
     transposeSemitones,
     overrides,
     selectSample,

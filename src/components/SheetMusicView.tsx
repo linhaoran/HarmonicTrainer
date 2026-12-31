@@ -11,8 +11,10 @@ interface SheetMusicViewProps {
   windowStartBeat?: number;
   /** Compact performance mode: hides title/composer & renders crisp horizontal sight-reading strip */
   compactMode?: boolean;
-  /** Optional single horizontal staffline layout (ideal for 2-4 measure landscape window) */
+  /** Single horizontal staffline layout with continuous horizontal scrolling */
   singleLine?: boolean;
+  /** Keep active cursor anchored at left 1/3 of viewport (except start/end clamping) */
+  keepCursorAtLeftThird?: boolean;
   zoom?: number;
   onNoteClick?: (note: ParsedNote, anchorPos: { x: number; y: number }) => void;
 }
@@ -32,6 +34,7 @@ export const SheetMusicView: React.FC<SheetMusicViewProps> = ({
   windowStartBeat = 0,
   compactMode = false,
   singleLine = false,
+  keepCursorAtLeftThird = false,
   zoom = 1.0,
   onNoteClick,
 }) => {
@@ -77,13 +80,27 @@ export const SheetMusicView: React.FC<SheetMusicViewProps> = ({
 
       prevRelBeatRef.current = targetRelBeat;
 
-      // Gently keep cursor visible inside scroll container when not in single-line mode
+      // Keep cursor at left 1/3 in single-line horizontal mode (clamped at start & end),
+      // or gently keep visible vertically in multi-line mode
       const container = scrollContainerRef.current;
       const cursorEl = cursor.cursorElement;
       if (container && cursorEl) {
         const cRect = container.getBoundingClientRect();
         const eRect = cursorEl.getBoundingClientRect();
-        if (eRect.top < cRect.top + 24 || eRect.bottom > cRect.bottom - 24) {
+        if (singleLine && keepCursorAtLeftThird) {
+          const cursorContentX =
+            container.scrollLeft + (eRect.left - cRect.left) + eRect.width / 2;
+          const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
+          const targetScrollLeft = Math.max(
+            0,
+            Math.min(maxScroll, cursorContentX - container.clientWidth / 3)
+          );
+          if (forceReset) {
+            container.scrollLeft = targetScrollLeft;
+          } else {
+            container.scrollTo({ left: targetScrollLeft, behavior: 'smooth' });
+          }
+        } else if (eRect.top < cRect.top + 24 || eRect.bottom > cRect.bottom - 24) {
           const offset = eRect.top - cRect.top - cRect.height * 0.35;
           container.scrollTop += offset;
         }
@@ -229,12 +246,17 @@ export const SheetMusicView: React.FC<SheetMusicViewProps> = ({
 
       <div
         ref={scrollContainerRef}
-        className={`sheet-scroll-area ${compactMode ? 'sheet-scroll-compact' : ''}`}
+        className={`sheet-scroll-area ${compactMode ? 'sheet-scroll-compact' : ''} ${
+          singleLine ? 'sheet-scroll-single' : ''
+        }`}
         onClick={handleContainerClick}
       >
         {loading && <div className="sheet-overlay-msg">正在排版乐谱...</div>}
         {errorMsg && <div className="sheet-overlay-msg sheet-error">{errorMsg}</div>}
-        <div ref={osmdHostRef} className="sheet-osmd-host" />
+        <div
+          ref={osmdHostRef}
+          className={`sheet-osmd-host ${singleLine ? 'sheet-osmd-host-single' : ''}`}
+        />
       </div>
     </div>
   );

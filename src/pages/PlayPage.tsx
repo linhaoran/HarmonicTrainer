@@ -1,12 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ParsedNote } from '../types/music';
 import { freqToMidi, midiToPitchName } from '../core/harmonica-map';
-import { useTrainer } from '../context/TrainerContext';
+import { SCORE_FONT_ZOOM, useTrainer } from '../context/TrainerContext';
 import { SheetMusicView } from '../components/SheetMusicView';
 import { VirtualHarmonica } from '../components/VirtualHarmonica';
 import { TabOverridePopover } from '../components/TabOverridePopover';
 import { VisualMetronome } from '../components/VisualMetronome';
-import { PlayAlongReportModal } from '../components/PlayAlongReportModal';
 import { ABLoopBar } from '../components/ABLoopBar';
 import './PlayPage.css';
 
@@ -16,7 +15,7 @@ export const PlayPage: React.FC = () => {
     settings,
     parsedScore,
     optimizedNotes,
-    windowSlice,
+    renderedXml,
     overrides,
     selectTabOverride,
     restoreAutoTab,
@@ -49,6 +48,42 @@ export const PlayPage: React.FC = () => {
   const [showAbPopover, setShowAbPopover] = useState(false);
   const [popoverNote, setPopoverNote] = useState<ParsedNote | null>(null);
   const [popoverPos, setPopoverPos] = useState<{ x: number; y: number } | null>(null);
+  const [showReplayModal, setShowReplayModal] = useState(false);
+
+  const prevWaitCompletedRef = useRef(false);
+  const prevPlayAlongFinishedRef = useRef(false);
+
+  // Trigger "再来一次？" prompt when Wait mode finishes
+  useEffect(() => {
+    const isDone = mode === 'wait' && waitSnapshot.isCompleted && optimizedNotes.length > 0;
+    if (isDone && !prevWaitCompletedRef.current) {
+      setShowReplayModal(true);
+    }
+    prevWaitCompletedRef.current = isDone;
+  }, [mode, waitSnapshot.isCompleted, optimizedNotes.length]);
+
+  // Trigger "再来一次？" prompt when Play-Along mode finishes
+  useEffect(() => {
+    const isDone = mode === 'play-along' && playAlongState.phase === 'finished';
+    if (isDone && !prevPlayAlongFinishedRef.current) {
+      setShowReplayModal(true);
+    }
+    prevPlayAlongFinishedRef.current = isDone;
+  }, [mode, playAlongState.phase]);
+
+  const handleReplayConfirm = () => {
+    setShowReplayModal(false);
+    clearPlayAlongReport();
+    if (mode === 'play-along') {
+      stopPlayAlong();
+    }
+    resetWaitMode();
+  };
+
+  const handleReplayCancel = () => {
+    setShowReplayModal(false);
+    clearPlayAlongReport();
+  };
 
   // Compute slim 1-line mini tuner readout
   const miniTuner = (() => {
@@ -84,8 +119,7 @@ export const PlayPage: React.FC = () => {
             {parsedScore?.title || '未命名乐谱'}
           </span>
           <span className="play-window-badge">
-            第 {windowSlice.startMeasureNumber}–{windowSlice.endMeasureNumber} /{' '}
-            {windowSlice.totalPhysicalMeasures} 小节
+            第 {currentNote?.measureNumber || 1} / {parsedScore?.totalMeasures || 1} 小节
           </span>
         </div>
 
@@ -239,16 +273,17 @@ export const PlayPage: React.FC = () => {
         </div>
       )}
 
-      {/* Center: Rolling Local Measure Window (only recent 2-4 measures!) */}
+      {/* Center: Continuous single-line staff anchored at left 1/3 */}
       <main className="play-sheet-area">
         <SheetMusicView
-          musicXml={windowSlice.xml}
+          musicXml={renderedXml}
           notes={optimizedNotes}
           activeNoteIndex={activeNoteIndex}
-          windowStartBeat={windowSlice.windowStartBeat}
+          windowStartBeat={0}
           compactMode={true}
-          singleLine={settings.measuresPerWindow > 0}
-          zoom={settings.measuresPerWindow > 0 ? 1.05 : 0.9}
+          singleLine={true}
+          keepCursorAtLeftThird={true}
+          zoom={SCORE_FONT_ZOOM[settings.scoreFontSize]}
           onNoteClick={(note, pos) => {
             setPopoverNote(note);
             setPopoverPos(pos);
@@ -289,19 +324,29 @@ export const PlayPage: React.FC = () => {
         }}
       />
 
-      {/* Play-Along Post-Run Report Modal */}
-      <PlayAlongReportModal
-        report={playAlongReport}
-        onClose={clearPlayAlongReport}
-        onRetry={() => {
-          clearPlayAlongReport();
-          startPlayAlong();
-        }}
-        onPracticeWeakMeasures={(startM, endM) => {
-          clearPlayAlongReport();
-          setAbLoop({ enabled: true, startMeasure: startM, endMeasure: endM });
-        }}
-      />
+      {/* Auto Replay Prompt Modal when finished */}
+      {showReplayModal && (
+        <div className="play-replay-backdrop" role="dialog" aria-modal="true">
+          <div className="play-replay-card">
+            <h3>再来一次？</h3>
+            <p>
+              {playAlongReport
+                ? `本轮跟节奏综合得分 ${playAlongReport.totalScore} 分（命中 ${
+                    playAlongReport.perfectCount + playAlongReport.goodCount
+                  }/${playAlongReport.results.length} 音符），确认将返回曲谱开头。`
+                : '曲目已演奏完成，确认将返回曲谱开头。'}
+            </p>
+            <div className="play-replay-actions">
+              <button type="button" className="play-replay-cancel" onClick={handleReplayCancel}>
+                取消
+              </button>
+              <button type="button" className="play-replay-confirm" onClick={handleReplayConfirm}>
+                确认
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

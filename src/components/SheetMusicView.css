@@ -11,6 +11,7 @@
 }
 
 .sheet-shell-compact {
+  min-height: 110px;
   border-radius: 10px;
   border-color: #263348;
 }
@@ -49,9 +50,24 @@
   overflow-y: auto;
 }
 
+.sheet-scroll-single {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.sheet-scroll-single::-webkit-scrollbar {
+  display: none;
+}
+
 .sheet-osmd-host {
   width: 100%;
-  min-height: 120px;
+  min-height: 100px;
+}
+
+.sheet-osmd-host-single {
+  width: max-content;
+  min-width: 100%;
 }
 
 .sheet-osmd-host svg text {

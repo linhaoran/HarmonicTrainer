@@ -169,24 +169,23 @@ class YinPitchProcessor extends AudioWorkletProcessor {
       const rms = this.computeRms(this.buffer);
       const timestampMs = currentTime * 1000;
 
-        if (rms < this.silenceRms) {
-          this.port.postMessage({
-            type: 'pitch',
-            frequency: 0,
-            clarity: 0,
-            rms,
-            timestampMs,
-          });
-        } else {
-          const { frequency, clarity } = this.detectPitchYin(this.buffer);
-          this.port.postMessage({
-            type: 'pitch',
-            frequency,
-            clarity,
-            rms,
-            timestampMs,
-          });
-        }
+      if (rms < this.silenceRms) {
+        this.port.postMessage({
+          type: 'pitch',
+          frequency: 0,
+          clarity: 0,
+          rms,
+          timestampMs,
+        });
+      } else {
+        const { frequency, clarity } = this.detectPitchYin(this.buffer);
+        this.port.postMessage({
+          type: 'pitch',
+          frequency,
+          clarity,
+          rms,
+          timestampMs,
+        });
       }
     }
 
