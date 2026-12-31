@@ -27,6 +27,8 @@ export const PlayPage: React.FC = () => {
     tempoTier,
     setTempoTier,
     tempoBpm,
+    effectiveTempoBpm,
+    setTempoBpm,
     abLoop,
     setAbLoop,
     activeNoteIndex,
@@ -58,6 +60,63 @@ export const PlayPage: React.FC = () => {
 
   const prevWaitCompletedRef = useRef(false);
   const prevPlayAlongFinishedRef = useRef(false);
+
+  // Long-press continuous simulated playback refs
+  const simHoldingRef = useRef(false);
+  const simTimerRef = useRef<number | null>(null);
+  const simLatestRef = useRef({
+    simulateCorrectNote,
+    currentNote,
+    tempoBpm: effectiveTempoBpm,
+    isCompleted: waitSnapshot.isCompleted,
+  });
+  simLatestRef.current = {
+    simulateCorrectNote,
+    currentNote,
+    tempoBpm: effectiveTempoBpm,
+    isCompleted: waitSnapshot.isCompleted,
+  };
+
+  const stopSimHold = () => {
+    simHoldingRef.current = false;
+    if (simTimerRef.current !== null) {
+      window.clearTimeout(simTimerRef.current);
+      simTimerRef.current = null;
+    }
+  };
+
+  const scheduleNextSimNote = (delayMs: number) => {
+    if (simTimerRef.current !== null) {
+      window.clearTimeout(simTimerRef.current);
+    }
+    simTimerRef.current = window.setTimeout(() => {
+      if (!simHoldingRef.current) return;
+      const latest = simLatestRef.current;
+      if (latest.isCompleted || !latest.currentNote) {
+        stopSimHold();
+        return;
+      }
+      const beatMs = 60000 / Math.max(24, Math.min(240, latest.tempoBpm));
+      const nextDelay = Math.max(140, Math.round(latest.currentNote.durationBeats * beatMs));
+      latest.simulateCorrectNote();
+      scheduleNextSimNote(nextDelay);
+    }, delayMs);
+  };
+
+  const handleSimPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    const latest = simLatestRef.current;
+    if (latest.isCompleted || !latest.currentNote) return;
+
+    stopSimHold();
+    simHoldingRef.current = true;
+    const beatMs = 60000 / Math.max(24, Math.min(240, latest.tempoBpm));
+    const firstDelay = Math.max(140, Math.round(latest.currentNote.durationBeats * beatMs));
+    latest.simulateCorrectNote();
+    scheduleNextSimNote(firstDelay);
+  };
+
+  useEffect(() => stopSimHold, []);
 
   // Keep screen awake while on PlayPage (Android native FLAG_KEEP_SCREEN_ON + Web WakeLock fallback)
   useEffect(() => {
@@ -200,8 +259,13 @@ export const PlayPage: React.FC = () => {
                 <button
                   type="button"
                   className="play-mini-btn play-mini-accent"
-                  onClick={simulateCorrectNote}
-                  title="按当前 Tempo 与音符时值模拟吹奏"
+                  onPointerDown={handleSimPointerDown}
+                  onPointerUp={stopSimHold}
+                  onPointerLeave={stopSimHold}
+                  onPointerCancel={stopSimHold}
+                  onContextMenu={(e) => e.preventDefault()}
+                  style={{ touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}
+                  title="短按吹奏当前音；长按连续播放直到松手"
                 >
                   模拟吹奏
                 </button>
@@ -291,8 +355,42 @@ export const PlayPage: React.FC = () => {
       {/* Center: Unified compact strip (Tempo | Mini Tuner | Key/Octave) + single-line staff */}
       <main className="play-sheet-area">
         <div className="play-sheet-toolbar" onClick={(e) => e.stopPropagation()}>
-          <div className="play-tempo-bar" role="group" aria-label="曲谱速度档位 Tempo">
-            <span className="ptb-label">Tempo</span>
+          <div className="play-tempo-bar" role="group" aria-label="曲谱速度与档位 Tempo">
+            <button
+              type="button"
+              className="pkb-btn"
+              disabled={tempoBpm <= 40}
+              onClick={() => setTempoBpm(tempoBpm - 5)}
+              title="降低基础速度 (-5 BPM)"
+            >
+              -
+            </button>
+            <button
+              type="button"
+              className={`pkb-status ${
+                parsedScore && tempoBpm !== Math.round(parsedScore.tempoBpm) ? 'shifted' : ''
+              }`}
+              onClick={() => parsedScore && setTempoBpm(parsedScore.tempoBpm)}
+              disabled={!parsedScore || tempoBpm === Math.round(parsedScore.tempoBpm)}
+              title={
+                parsedScore
+                  ? `基础速度 ${tempoBpm} BPM，当前实际 ${effectiveTempoBpm} BPM（点击恢复原速 ${Math.round(
+                      parsedScore.tempoBpm
+                    )}）`
+                  : '基础速度'
+              }
+            >
+              {tempoBpm}
+            </button>
+            <button
+              type="button"
+              className="pkb-btn"
+              disabled={tempoBpm >= 240}
+              onClick={() => setTempoBpm(tempoBpm + 5)}
+              title="提高基础速度 (+5 BPM)"
+            >
+              +
+            </button>
             {(['beginner', 'practice', 'performance'] as const).map((tier) => (
               <button
                 key={tier}
@@ -301,12 +399,14 @@ export const PlayPage: React.FC = () => {
                 onClick={() => setTempoTier(tier)}
                 title={`${TEMPO_TIER_CONFIG[tier].label} (${Math.round(
                   TEMPO_TIER_CONFIG[tier].ratio * 100
-                )}%)`}
+                )}% → ${Math.round(tempoBpm * TEMPO_TIER_CONFIG[tier].ratio)} BPM)`}
               >
                 {TEMPO_TIER_CONFIG[tier].label}
               </button>
             ))}
-            <span className="ptb-bpm">{tempoBpm}</span>
+            <span className="ptb-bpm" title="当前实际演奏速度">
+              {effectiveTempoBpm}
+            </span>
           </div>
 
           {settings.showMiniTunerInPlay && (

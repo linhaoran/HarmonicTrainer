@@ -143,6 +143,7 @@ export interface TrainerContextValue {
   tempoTier: TempoTier;
   setTempoTier: (tier: TempoTier) => void;
   tempoBpm: number;
+  effectiveTempoBpm: number;
   setTempoBpm: (bpm: number) => void;
   abLoop: ABLoopRange;
   setAbLoop: (loop: ABLoopRange) => void;
@@ -307,12 +308,20 @@ export const TrainerProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const currentNote = optimizedNotes[activeNoteIndex] || null;
   const nextNote = optimizedNotes[activeNoteIndex + 1] || null;
 
-  // Sync tempoBpm whenever a new score loads or tempoTier changes
+  // Sync base tempoBpm whenever a new score loads (never overwritten by tempoTier)
   useEffect(() => {
     if (!parsedScore?.tempoBpm) return;
-    const ratio = TEMPO_TIER_CONFIG[tempoTier].ratio;
-    setTempoBpmState(Math.max(40, Math.min(240, Math.round(parsedScore.tempoBpm * ratio))));
-  }, [selectedSampleId, parsedScore?.tempoBpm, tempoTier]);
+    setTempoBpmState(Math.max(40, Math.min(240, Math.round(parsedScore.tempoBpm))));
+  }, [selectedSampleId, parsedScore?.tempoBpm]);
+
+  const effectiveTempoBpm = useMemo(
+    () =>
+      Math.max(
+        24,
+        Math.min(240, Math.round(tempoBpm * TEMPO_TIER_CONFIG[tempoTier].ratio))
+      ),
+    [tempoBpm, tempoTier]
+  );
 
   const setTempoTier = useCallback((tier: TempoTier) => {
     setTempoTierState(tier);
@@ -356,7 +365,7 @@ export const TrainerProvider: React.FC<{ children: React.ReactNode }> = ({ child
       holdDurationMs: 180,
       reattackDipRatio: 0.45,
       refA4: settings.refA4,
-      tempoBpm,
+      tempoBpm: effectiveTempoBpm,
       dynamicHoldDuration: settings.dynamicHoldDuration,
       autoSkipOutOfRange: settings.autoSkipOutOfRange,
     });
@@ -378,7 +387,7 @@ export const TrainerProvider: React.FC<{ children: React.ReactNode }> = ({ child
       clarityThreshold: settings.clarityThreshold,
       centsTolerance: settings.centsTolerance,
       refA4: settings.refA4,
-      tempoBpm,
+      tempoBpm: effectiveTempoBpm,
       dynamicHoldDuration: settings.dynamicHoldDuration,
       autoSkipOutOfRange: settings.autoSkipOutOfRange,
     });
@@ -393,7 +402,7 @@ export const TrainerProvider: React.FC<{ children: React.ReactNode }> = ({ child
     settings.clarityThreshold,
     settings.centsTolerance,
     settings.refA4,
-    tempoBpm,
+    effectiveTempoBpm,
     settings.dynamicHoldDuration,
     settings.autoSkipOutOfRange,
   ]);
@@ -560,7 +569,7 @@ export const TrainerProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const pa = new PlayAlongEngine(
       optimizedNotes,
       {
-        baseBpm: tempoBpm,
+        baseBpm: effectiveTempoBpm,
         speedRate: 1.0,
         beatsPerMeasure: parsedScore.beatsPerMeasure,
         countInBeats: parsedScore.beatsPerMeasure,
@@ -660,14 +669,14 @@ export const TrainerProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const playCurrentReferenceNote = useCallback(() => {
     if (!currentNote) return;
-    const beatSec = 60 / Math.max(40, Math.min(240, tempoBpm));
+    const beatSec = 60 / Math.max(24, Math.min(240, effectiveTempoBpm));
     const durationSec = Math.max(0.12, currentNote.durationBeats * beatSec * 0.94);
     audioEngineRef.current?.playReferenceNote(currentNote.midi, settings.refA4, durationSec);
-  }, [currentNote, settings.refA4, tempoBpm]);
+  }, [currentNote, settings.refA4, effectiveTempoBpm]);
 
   const simulateCorrectNote = useCallback(() => {
     if (!currentNote || !audioEngineRef.current) return;
-    const beatSec = 60 / Math.max(40, Math.min(240, tempoBpm));
+    const beatSec = 60 / Math.max(24, Math.min(240, effectiveTempoBpm));
     const durationSec = Math.max(0.12, currentNote.durationBeats * beatSec * 0.94);
     audioEngineRef.current.playReferenceNote(currentNote.midi, settings.refA4, durationSec);
     audioEngineRef.current.emitSimulatedNote(
@@ -675,7 +684,7 @@ export const TrainerProvider: React.FC<{ children: React.ReactNode }> = ({ child
       settings.refA4,
       durationSec * 1000
     );
-  }, [currentNote, settings.refA4, tempoBpm]);
+  }, [currentNote, settings.refA4, effectiveTempoBpm]);
 
   const value: TrainerContextValue = {
     page,
@@ -701,6 +710,7 @@ export const TrainerProvider: React.FC<{ children: React.ReactNode }> = ({ child
     tempoTier,
     setTempoTier,
     tempoBpm,
+    effectiveTempoBpm,
     setTempoBpm,
     abLoop,
     setAbLoop,
