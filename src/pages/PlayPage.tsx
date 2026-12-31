@@ -278,55 +278,51 @@ export const PlayPage: React.FC = () => {
         </div>
       )}
 
-      {/* Center: Continuous single-line staff anchored at left 1/3 + floating Tempo & Key/Octave bars */}
+      {/* Center: Compact Tempo + Key/Octave toolbar + single-line staff anchored at left 1/3 */}
       <main className="play-sheet-area">
-        <div
-          className="play-tempo-bar"
-          role="group"
-          aria-label="曲谱速度 Tempo"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <button
-            type="button"
-            className="pkb-btn"
-            disabled={tempoBpm <= 40}
-            onClick={() => setTempoBpm(tempoBpm - 5)}
-            title="降低速度 (-5 BPM)"
-          >
-            -
-          </button>
-          <button
-            type="button"
-            className={`pkb-status ${
-              parsedScore && tempoBpm !== Math.round(parsedScore.tempoBpm) ? 'shifted' : ''
-            }`}
-            onClick={() => parsedScore && setTempoBpm(parsedScore.tempoBpm)}
-            disabled={!parsedScore || tempoBpm === Math.round(parsedScore.tempoBpm)}
-            title={
-              parsedScore
-                ? `点击恢复原速 (${Math.round(parsedScore.tempoBpm)} BPM)`
-                : '当前速度'
-            }
-          >
-            {tempoBpm} BPM
-          </button>
-          <button
-            type="button"
-            className="pkb-btn"
-            disabled={tempoBpm >= 240}
-            onClick={() => setTempoBpm(tempoBpm + 5)}
-            title="提高速度 (+5 BPM)"
-          >
-            +
-          </button>
-        </div>
+        <div className="play-sheet-toolbar" onClick={(e) => e.stopPropagation()}>
+          <div className="play-tempo-bar" role="group" aria-label="曲谱速度 Tempo">
+            <span className="ptb-label">Tempo</span>
+            <button
+              type="button"
+              className="pkb-btn"
+              disabled={tempoBpm <= 40}
+              onClick={() => setTempoBpm(tempoBpm - 5)}
+              title="降低速度 (-5 BPM)"
+            >
+              -
+            </button>
+            <button
+              type="button"
+              className={`pkb-status ${
+                parsedScore && tempoBpm !== Math.round(parsedScore.tempoBpm) ? 'shifted' : ''
+              }`}
+              onClick={() => parsedScore && setTempoBpm(parsedScore.tempoBpm)}
+              disabled={!parsedScore || tempoBpm === Math.round(parsedScore.tempoBpm)}
+              title={
+                parsedScore
+                  ? `点击恢复原速 (${Math.round(parsedScore.tempoBpm)} BPM)`
+                  : '当前速度'
+              }
+            >
+              {tempoBpm} BPM
+            </button>
+            <button
+              type="button"
+              className="pkb-btn"
+              disabled={tempoBpm >= 240}
+              onClick={() => setTempoBpm(tempoBpm + 5)}
+              title="提高速度 (+5 BPM)"
+            >
+              +
+            </button>
+          </div>
 
-        <div
-          className="play-key-bar"
-          role="group"
-          aria-label="曲谱升降调与八度移位"
-          onClick={(e) => e.stopPropagation()}
-        >
+          <div
+            className="play-key-bar"
+            role="group"
+            aria-label="曲谱升降调与八度移位"
+          >
           <button
             type="button"
             className="pkb-btn pkb-oct"
@@ -379,6 +375,7 @@ export const PlayPage: React.FC = () => {
               超音域 {rangeAnalysis.outOfRangeCount}
             </span>
           )}
+        </div>
         </div>
 
         <SheetMusicView
