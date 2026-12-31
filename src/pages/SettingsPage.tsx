@@ -4,6 +4,7 @@ import { ScreenOrientationMode } from '../core/orientation';
 import { Handedness, ScoreFontSize, useTrainer } from '../context/TrainerContext';
 import { HarmonicaTuner } from '../components/HarmonicaTuner';
 import { SoundFontManagerCard } from '../components/SoundFontManagerCard';
+import { AppUpdateCard } from '../components/AppUpdateCard';
 import './SettingsPage.css';
 
 const ORIENTATION_OPTIONS: Array<{ value: ScreenOrientationMode; label: string }> = [
@@ -348,6 +349,9 @@ export const SettingsPage: React.FC = () => {
           onEvictInstrument={evictSoundFontCache}
           onClearSamplerCache={clearSoundFontCache}
         />
+
+        {/* Card 5: In-App Auto-Update from GitHub Releases */}
+        <AppUpdateCard />
       </main>
     </div>
   );

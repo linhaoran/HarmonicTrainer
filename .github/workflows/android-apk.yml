@@ -5,6 +5,9 @@ on:
   push:
     branches: [ main, master ]
 
+permissions:
+  contents: write
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -29,6 +32,11 @@ jobs:
           npm test
 
       - name: Build web assets
+        env:
+          VITE_GITHUB_REPO: ${{ github.repository }}
+          VITE_GITHUB_RELEASE_BASE_URL: ${{ github.server_url }}/${{ github.repository }}/releases/download/latest
+          VITE_APP_VERSION_CODE: ${{ github.run_number }}
+          VITE_APP_VERSION_NAME: 1.1.${{ github.run_number }}
         run: npm run build
 
       - name: Add Capacitor Android
@@ -52,6 +60,9 @@ jobs:
           fi
 
       - name: Patch Android native configs & bind fixed keystore
+        env:
+          APP_VERSION_CODE: ${{ github.run_number }}
+          APP_VERSION_NAME: 1.1.${{ github.run_number }}
         run: |
           node scripts/patch-android-native.mjs
           npx cap sync android
@@ -64,8 +75,38 @@ jobs:
           echo "=== Verifying actual APK signature ==="
           keytool -printcert -jarfile app/build/outputs/apk/debug/app-debug.apk | grep -E "SHA256:|SHA1:" || true
 
-      - name: Upload HarmonicTrainer APK
+      - name: Generate version.json for in-app auto-update
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: 1.1.${{ github.run_number }}
+          COMMIT_SHA: ${{ github.sha }}
+          APK_URL: ${{ github.server_url }}/${{ github.repository }}/releases/download/latest/app-debug.apk
+        run: |
+          cat <<EOF > version.json
+          {
+            "versionCode": ${VERSION_CODE},
+            "versionName": "${VERSION_NAME}",
+            "commitSha": "${COMMIT_SHA}",
+            "builtAt": "$(date -u +"%Y-%m-%dT%H:%M:%SZ")",
+            "apkUrl": "${APK_URL}"
+          }
+          EOF
+          cat version.json
+
+      - name: Upload HarmonicTrainer APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: HarmonicTrainer-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Publish latest GitHub Release for auto-update
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Latest Build (v1.1.${{ github.run_number }})
+          body: |
+            Automated build from commit `${{ github.sha }}` (Run #${{ github.run_number }}).
+          make_latest: "true"
+          files: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            version.json

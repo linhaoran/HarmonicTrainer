@@ -9,13 +9,15 @@ if (!fs.existsSync(androidRoot)) {
   process.exit(1);
 }
 
-// 1. Patch AndroidManifest.xml: microphone permissions + default landscape
+// 1. Patch AndroidManifest.xml: microphone, internet, install-packages permissions + default landscape
 const manifestPath = path.join(androidRoot, 'app', 'src', 'main', 'AndroidManifest.xml');
 if (fs.existsSync(manifestPath)) {
   let manifest = fs.readFileSync(manifestPath, 'utf8');
   let changed = false;
 
   const requiredPermissions = [
+    '<uses-permission android:name="android.permission.INTERNET" />',
+    '<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />',
     '<uses-permission android:name="android.permission.RECORD_AUDIO" />',
     '<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />',
     '<uses-feature android:name="android.hardware.microphone" android:required="true" />',
@@ -41,6 +43,20 @@ if (fs.existsSync(manifestPath)) {
     console.log('[patch-android-native] Updated AndroidManifest.xml');
   }
 }
+
+// 1b. Ensure FileProvider exposes cache/updates/ for APK install intents
+const xmlDir = path.join(androidRoot, 'app', 'src', 'main', 'res', 'xml');
+fs.mkdirSync(xmlDir, { recursive: true });
+const filePathsPath = path.join(xmlDir, 'file_paths.xml');
+const filePathsContent = `<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <external-path name="my_images" path="." />
+    <cache-path name="my_cache_images" path="." />
+    <cache-path name="updates" path="updates/" />
+</paths>
+`;
+fs.writeFileSync(filePathsPath, filePathsContent, 'utf8');
+console.log('[patch-android-native] Updated res/xml/file_paths.xml');
 
 // 2. Patch res/values/styles.xml & res/values-v28/styles.xml: fullscreen + dark background + cutout edge-to-edge
 const valuesDir = path.join(androidRoot, 'app', 'src', 'main', 'res', 'values');
@@ -82,7 +98,7 @@ const stylesV28Content = `<?xml version="1.0" encoding="utf-8"?>
 fs.writeFileSync(stylesV28Path, stylesV28Content, 'utf8');
 console.log('[patch-android-native] Wrote res/values-v28/styles.xml');
 
-// 3. Patch MainActivity.java: immersive sticky fullscreen (hide status & nav bars + extend into camera cutout)
+// 3. Patch MainActivity.java: immersive sticky fullscreen + cutout + in-app APK updater JS bridge
 const mainActivityPath = path.join(
   androidRoot,
   'app',
@@ -98,15 +114,27 @@ const mainActivityPath = path.join(
 if (fs.existsSync(mainActivityPath)) {
   const mainActivitySource = `package com.harmonictrainer.app;
 
+import android.content.Intent;
+import android.content.pm.PackageInfo;
 import android.graphics.Color;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.view.Window;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebView;
+import androidx.core.content.FileProvider;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 
 public class MainActivity extends BridgeActivity {
     @Override
@@ -116,6 +144,7 @@ public class MainActivity extends BridgeActivity {
             getWindow().getDecorView().setBackgroundColor(Color.parseColor("#0B0F17"));
         }
         applyImmersiveFullscreen();
+        attachUpdaterBridge();
     }
 
     @Override
@@ -124,6 +153,148 @@ public class MainActivity extends BridgeActivity {
         if (hasFocus) {
             applyImmersiveFullscreen();
         }
+    }
+
+    private void attachUpdaterBridge() {
+        if (getBridge() == null) return;
+        WebView webView = getBridge().getWebView();
+        if (webView != null) {
+            webView.addJavascriptInterface(new HarmonicUpdaterBridge(), "HarmonicUpdater");
+        }
+    }
+
+    private void emitUpdateEvent(String status, int percent, String message) {
+        String safeMsg = message == null ? "" : message
+            .replace("\\\\", "\\\\\\\\")
+            .replace("'", "\\\\'")
+            .replace("\\n", " ")
+            .replace("\\r", " ");
+        String js = "window.dispatchEvent(new CustomEvent('app-update-progress',{detail:{status:'"
+            + status + "',percent:" + percent + ",message:'" + safeMsg + "'}}));";
+        runOnUiThread(() -> {
+            if (getBridge() != null && getBridge().getWebView() != null) {
+                getBridge().getWebView().evaluateJavascript(js, null);
+            }
+        });
+    }
+
+    public class HarmonicUpdaterBridge {
+        @JavascriptInterface
+        public String getAppVersion() {
+            try {
+                PackageInfo info = getPackageManager().getPackageInfo(getPackageName(), 0);
+                long code = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                    ? info.getLongVersionCode()
+                    : info.versionCode;
+                String name = info.versionName == null ? "1.1.0" : info.versionName;
+                return "{\\"versionCode\\":" + code + ",\\"versionName\\":\\"" + name + "\\"}";
+            } catch (Exception e) {
+                return "{\\"versionCode\\":1,\\"versionName\\":\\"1.1.0\\"}";
+            }
+        }
+
+        @JavascriptInterface
+        public void downloadAndInstall(String apkUrl) {
+            if (apkUrl == null || apkUrl.trim().isEmpty()) {
+                emitUpdateEvent("error", 0, "无效的 APK 下载地址");
+                return;
+            }
+            new Thread(() -> {
+                HttpURLConnection conn = null;
+                try {
+                    emitUpdateEvent("downloading", 0, "正在连接更新源…");
+                    String currentUrl = apkUrl.trim();
+                    for (int i = 0; i < 6; i++) {
+                        URL url = new URL(currentUrl);
+                        conn = (HttpURLConnection) url.openConnection();
+                        conn.setInstanceFollowRedirects(true);
+                        conn.setConnectTimeout(15000);
+                        conn.setReadTimeout(30000);
+                        conn.setRequestProperty("User-Agent", "HarmonicTrainer-Updater");
+                        int code = conn.getResponseCode();
+                        if (code == HttpURLConnection.HTTP_MOVED_PERM
+                            || code == HttpURLConnection.HTTP_MOVED_TEMP
+                            || code == HttpURLConnection.HTTP_SEE_OTHER
+                            || code == 307
+                            || code == 308) {
+                            String loc = conn.getHeaderField("Location");
+                            conn.disconnect();
+                            if (loc == null) break;
+                            currentUrl = loc;
+                            continue;
+                        }
+                        if (code < 200 || code >= 300) {
+                            emitUpdateEvent("error", 0, "下载失败（HTTP " + code + "）");
+                            return;
+                        }
+                        break;
+                    }
+
+                    if (conn == null) {
+                        emitUpdateEvent("error", 0, "无法连接下载服务器");
+                        return;
+                    }
+
+                    int total = conn.getContentLength();
+                    File updateDir = new File(getCacheDir(), "updates");
+                    if (!updateDir.exists()) {
+                        updateDir.mkdirs();
+                    }
+                    File apkFile = new File(updateDir, "HarmonicTrainer-update.apk");
+
+                    try (InputStream in = conn.getInputStream();
+                         FileOutputStream out = new FileOutputStream(apkFile)) {
+                        byte[] buf = new byte[16384];
+                        int len;
+                        long downloaded = 0;
+                        int lastPct = -1;
+                        while ((len = in.read(buf)) != -1) {
+                            out.write(buf, 0, len);
+                            downloaded += len;
+                            if (total > 0) {
+                                int pct = (int) Math.min(100, (downloaded * 100L) / total);
+                                if (pct != lastPct) {
+                                    lastPct = pct;
+                                    emitUpdateEvent("downloading", pct, "正在下载…");
+                                }
+                            }
+                        }
+                        out.flush();
+                    }
+
+                    runOnUiThread(() -> launchApkInstaller(apkFile));
+                } catch (Exception e) {
+                    emitUpdateEvent("error", 0, e.getMessage());
+                } finally {
+                    if (conn != null) conn.disconnect();
+                }
+            }).start();
+        }
+    }
+
+    private void launchApkInstaller(File apkFile) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+            && !getPackageManager().canRequestPackageInstalls()) {
+            emitUpdateEvent("permission_required", 100, "请先开启允许安装未知应用");
+            Intent permIntent = new Intent(
+                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                Uri.parse("package:" + getPackageName())
+            );
+            permIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(permIntent);
+            return;
+        }
+
+        emitUpdateEvent("installing", 100, "正在打开安装器…");
+        Uri apkUri = FileProvider.getUriForFile(
+            this,
+            getPackageName() + ".fileprovider",
+            apkFile
+        );
+        Intent installIntent = new Intent(Intent.ACTION_VIEW);
+        installIntent.setDataAndType(apkUri, "application/vnd.android.package-archive");
+        installIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+        startActivity(installIntent);
     }
 
     private void applyImmersiveFullscreen() {
@@ -154,16 +325,30 @@ public class MainActivity extends BridgeActivity {
 }
 `;
   fs.writeFileSync(mainActivityPath, mainActivitySource, 'utf8');
-  console.log('[patch-android-native] Updated MainActivity.java for immersive fullscreen & cutout fill');
+  console.log('[patch-android-native] Updated MainActivity.java with fullscreen & APK updater bridge');
 }
 
-// 4. Patch android/app/build.gradle: explicitly bind signingConfigs.debug to android/app/debug.keystore when present
-//    (prevents AGP from ignoring ~/.android/debug.keystore when ANDROID_USER_HOME / ANDROID_SDK_HOME differs in CI)
+// 4. Patch android/app/build.gradle: bind signingConfigs.debug + inject CI versionCode/versionName
 const appBuildGradlePath = path.join(androidRoot, 'app', 'build.gradle');
 const localDebugKeystore = path.join(androidRoot, 'app', 'debug.keystore');
-if (fs.existsSync(appBuildGradlePath) && fs.existsSync(localDebugKeystore)) {
+if (fs.existsSync(appBuildGradlePath)) {
   let gradle = fs.readFileSync(appBuildGradlePath, 'utf8');
-  if (!gradle.includes("storeFile file('debug.keystore')")) {
+  let gradleChanged = false;
+
+  const envVersionCode = process.env.APP_VERSION_CODE;
+  const envVersionName = process.env.APP_VERSION_NAME;
+  if (envVersionCode && /^\d+$/.test(envVersionCode)) {
+    gradle = gradle.replace(/versionCode\s+\d+/, `versionCode ${envVersionCode}`);
+    gradleChanged = true;
+    console.log(`[patch-android-native] Set versionCode ${envVersionCode}`);
+  }
+  if (envVersionName && envVersionName.trim().length > 0) {
+    gradle = gradle.replace(/versionName\s+"[^"]*"/, `versionName "${envVersionName.trim()}"`);
+    gradleChanged = true;
+    console.log(`[patch-android-native] Set versionName "${envVersionName.trim()}"`);
+  }
+
+  if (fs.existsSync(localDebugKeystore) && !gradle.includes("storeFile file('debug.keystore')")) {
     const signingBlock = `    signingConfigs {
         debug {
             storeFile file('debug.keystore')
@@ -178,7 +363,11 @@ if (fs.existsSync(appBuildGradlePath) && fs.existsSync(localDebugKeystore)) {
       /(buildTypes\s*\{[\s\S]*?debug\s*\{)/m,
       `$1\n            signingConfig signingConfigs.debug`
     );
-    fs.writeFileSync(appBuildGradlePath, gradle, 'utf8');
+    gradleChanged = true;
     console.log('[patch-android-native] Bound signingConfigs.debug to android/app/debug.keystore');
+  }
+
+  if (gradleChanged) {
+    fs.writeFileSync(appBuildGradlePath, gradle, 'utf8');
   }
 }
