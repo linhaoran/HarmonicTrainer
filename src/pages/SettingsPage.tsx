@@ -142,6 +142,18 @@ export const SettingsPage: React.FC = () => {
               onChange={(e) => updateSettings({ showSimButtonInPlay: e.target.checked })}
             />
           </label>
+
+          <label className="set-toggle-row">
+            <span>
+              <strong>演奏界面保持屏幕常亮</strong>
+              <small>进入演奏页时不自动息屏（离开后恢复）</small>
+            </span>
+            <input
+              type="checkbox"
+              checked={settings.keepScreenOnInPlay}
+              onChange={(e) => updateSettings({ keepScreenOnInPlay: e.target.checked })}
+            />
+          </label>
         </section>
 
         {/* Card 2: Harmonica & Transposition */}

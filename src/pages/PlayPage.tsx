@@ -59,6 +59,44 @@ export const PlayPage: React.FC = () => {
   const prevWaitCompletedRef = useRef(false);
   const prevPlayAlongFinishedRef = useRef(false);
 
+  // Keep screen awake while on PlayPage (Android native FLAG_KEEP_SCREEN_ON + Web WakeLock fallback)
+  useEffect(() => {
+    const keepOn = settings.keepScreenOnInPlay;
+    let wakeLock: { release: () => Promise<void> } | null = null;
+    let cancelled = false;
+
+    const bridge = window.HarmonicUpdater;
+    if (bridge && typeof bridge.setKeepScreenOn === 'function') {
+      bridge.setKeepScreenOn(keepOn);
+    } else if (keepOn && 'wakeLock' in navigator) {
+      const nav = navigator as Navigator & {
+        wakeLock?: { request: (type: 'screen') => Promise<{ release: () => Promise<void> }> };
+      };
+      nav.wakeLock
+        ?.request('screen')
+        .then((sentinel) => {
+          if (cancelled) {
+            sentinel.release().catch(() => {});
+          } else {
+            wakeLock = sentinel;
+          }
+        })
+        .catch(() => {
+          // Ignore wakeLock errors on unsupported browsers / low battery
+        });
+    }
+
+    return () => {
+      cancelled = true;
+      if (bridge && typeof bridge.setKeepScreenOn === 'function') {
+        bridge.setKeepScreenOn(false);
+      }
+      if (wakeLock) {
+        wakeLock.release().catch(() => {});
+      }
+    };
+  }, [settings.keepScreenOnInPlay]);
+
   // Trigger "再来一次？" prompt when Wait mode finishes
   useEffect(() => {
     const isDone = mode === 'wait' && waitSnapshot.isCompleted && optimizedNotes.length > 0;

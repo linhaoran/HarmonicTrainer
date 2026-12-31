@@ -34,6 +34,7 @@ export interface UpdateProgressEvent {
 interface HarmonicUpdaterBridge {
   getAppVersion?: () => string;
   downloadAndInstall?: (apkUrl: string) => void;
+  setKeepScreenOn?: (keepOn: boolean) => void;
 }
 
 declare global {

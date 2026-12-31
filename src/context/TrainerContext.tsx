@@ -70,6 +70,7 @@ export interface PersistedSettings {
   autoSkipOutOfRange: boolean;
   showMiniTunerInPlay: boolean;
   showSimButtonInPlay: boolean;
+  keepScreenOnInPlay: boolean;
   orientationMode: ScreenOrientationMode;
   /** Active GM soundfont instrument id (or 'synth' for built-in Web Audio synth) */
   activeInstrumentId: string;
@@ -95,6 +96,7 @@ function loadSettings(): PersistedSettings {
     autoSkipOutOfRange: false,
     showMiniTunerInPlay: true,
     showSimButtonInPlay: true,
+    keepScreenOnInPlay: true,
     orientationMode: loadSavedOrientationMode(),
     activeInstrumentId: 'harmonica',
     soundfontBaseUrl: 'https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM',
