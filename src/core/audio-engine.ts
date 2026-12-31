@@ -1,10 +1,11 @@
 import { HarmonicaType, PitchFrame, ReferencePitch } from '../types/music';
 import { midiToFreq } from './harmonica-map';
+import { HarmonicaSampler } from './harmonica-sampler';
 
 export type PitchFrameListener = (frame: PitchFrame) => void;
 
 /**
- * Real-time Microphone Audio Engine + Reference Harmonica Reed Synth
+ * Real-time Microphone Audio Engine + Real Harmonica SoundFont Sampler (with Reed Synth Fallback)
  *
  * Critical hardware settings (verified in design review):
  * - Disables echoCancellation, noiseSuppression, and autoGainControl so sustained pure harmonica
@@ -26,6 +27,19 @@ export class HarmonicaAudioEngine {
   private harmonicaType: HarmonicaType = '12-hole';
   private synthMuteUntilMs = 0;
   private workletLoadedCtx: AudioContext | null = null;
+  private sampler = new HarmonicaSampler();
+
+  public setInstrument(instrumentId: string): void {
+    this.sampler.setInstrument(instrumentId);
+  }
+
+  public evictInstrument(instrumentId: string): void {
+    this.sampler.evictInstrument(instrumentId);
+  }
+
+  public clearSamplerCache(): void {
+    this.sampler.clearCache();
+  }
 
   public isRunning(): boolean {
     return this.running;
@@ -193,6 +207,12 @@ export class HarmonicaAudioEngine {
 
     // Briefly mute mic feedback while reference tone rings out
     this.synthMuteUntilMs = (now + durationSec + 0.08) * 1000;
+
+    // Prefer real bundled General MIDI Harmonica (GM #22) SoundFont sample when available
+    const playedRealSample = await this.sampler.play(ctx, midi, refA4, durationSec);
+    if (playedRealSample) {
+      return;
+    }
 
     const osc1 = ctx.createOscillator();
     const osc2 = ctx.createOscillator();

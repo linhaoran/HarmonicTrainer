@@ -3,6 +3,7 @@ import { ReferencePitch, TabNotationStyle } from '../types/music';
 import { ScreenOrientationMode } from '../core/orientation';
 import { Handedness, ScoreFontSize, useTrainer } from '../context/TrainerContext';
 import { HarmonicaTuner } from '../components/HarmonicaTuner';
+import { SoundFontManagerCard } from '../components/SoundFontManagerCard';
 import './SettingsPage.css';
 
 const ORIENTATION_OPTIONS: Array<{ value: ScreenOrientationMode; label: string }> = [
@@ -37,6 +38,8 @@ export const SettingsPage: React.FC = () => {
     startCalibration,
     micActive,
     toggleMic,
+    evictSoundFontCache,
+    clearSoundFontCache,
   } = useTrainer();
 
   return (
@@ -332,6 +335,16 @@ export const SettingsPage: React.FC = () => {
             </label>
           </div>
         </section>
+
+        {/* Card 4: On-Demand Offline SoundFont Manager */}
+        <SoundFontManagerCard
+          activeInstrumentId={settings.activeInstrumentId}
+          soundfontBaseUrl={settings.soundfontBaseUrl}
+          onSelectInstrument={(id) => updateSettings({ activeInstrumentId: id })}
+          onChangeBaseUrl={(url) => updateSettings({ soundfontBaseUrl: url })}
+          onEvictInstrument={evictSoundFontCache}
+          onClearSamplerCache={clearSoundFontCache}
+        />
       </main>
     </div>
   );

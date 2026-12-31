@@ -64,6 +64,10 @@ export interface PersistedSettings {
   showMiniTunerInPlay: boolean;
   showSimButtonInPlay: boolean;
   orientationMode: ScreenOrientationMode;
+  /** Active GM soundfont instrument id (or 'synth' for built-in Web Audio synth) */
+  activeInstrumentId: string;
+  /** User-configurable FluidR3_GM directory URL for on-demand offline download */
+  soundfontBaseUrl: string;
 }
 
 const SETTINGS_STORAGE_KEY = 'harmonic_trainer_settings_v1';
@@ -85,6 +89,8 @@ function loadSettings(): PersistedSettings {
     showMiniTunerInPlay: true,
     showSimButtonInPlay: true,
     orientationMode: loadSavedOrientationMode(),
+    activeInstrumentId: 'harmonica',
+    soundfontBaseUrl: 'https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM',
   };
 
   try {
@@ -160,6 +166,8 @@ export interface TrainerContextValue {
   previewHole: (hole: number) => void;
   playCurrentReferenceNote: () => void;
   simulateCorrectNote: () => void;
+  evictSoundFontCache: (id: string) => void;
+  clearSoundFontCache: () => void;
 }
 
 const TrainerContext = createContext<TrainerContextValue | null>(null);
@@ -424,6 +432,10 @@ export const TrainerProvider: React.FC<{ children: React.ReactNode }> = ({ child
   useEffect(() => {
     audioEngineRef.current?.setHarmonicaType(settings.harmonicaType);
   }, [settings.harmonicaType]);
+
+  useEffect(() => {
+    audioEngineRef.current?.setInstrument(settings.activeInstrumentId);
+  }, [settings.activeInstrumentId]);
 
   // Play-Along loop
   const startPlayAlongLoop = useCallback(() => {
@@ -694,6 +706,8 @@ export const TrainerProvider: React.FC<{ children: React.ReactNode }> = ({ child
     previewHole,
     playCurrentReferenceNote,
     simulateCorrectNote,
+    evictSoundFontCache: (id: string) => audioEngineRef.current?.evictInstrument(id),
+    clearSoundFontCache: () => audioEngineRef.current?.clearSamplerCache(),
   };
 
   return <TrainerContext.Provider value={value}>{children}</TrainerContext.Provider>;
