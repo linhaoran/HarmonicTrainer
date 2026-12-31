@@ -101,10 +101,11 @@ describe('play-along-engine', () => {
 
     engine.start(0);
     engine.tick(10);
-    // Hit note 0 (perfect, sustained >= 200ms), miss note 1, wrong pitch on note 2, hit note 3 (perfect, sustained >= 200ms)
+    // Hit note 0 (perfect, sustained >= 200ms), miss note 1, wrong pitch on note 2, breath gap, hit note 3 (perfect, sustained >= 200ms)
     engine.processPitchFrame({ frequency: midiToFreq(60), clarity: 0.96, rms: 0.08, timestampMs: 10 });
     engine.processPitchFrame({ frequency: midiToFreq(60), clarity: 0.96, rms: 0.08, timestampMs: 220 });
     engine.processPitchFrame({ frequency: midiToFreq(70), clarity: 0.96, rms: 0.08, timestampMs: 1020 });
+    engine.processPitchFrame({ frequency: 0, clarity: 0, rms: 0.001, timestampMs: 1400 });
     engine.processPitchFrame({ frequency: midiToFreq(65), clarity: 0.96, rms: 0.08, timestampMs: 1510 });
     engine.processPitchFrame({ frequency: midiToFreq(65), clarity: 0.96, rms: 0.08, timestampMs: 1720 });
 

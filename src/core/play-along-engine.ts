@@ -168,6 +168,7 @@ export class PlayAlongEngine {
       this.holdNoteIndex = null;
       this.holdStartMs = null;
       this.holdFirstTimingOffsetMs = null;
+      this.midiHistory = [];
       return;
     }
 

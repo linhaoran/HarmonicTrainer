@@ -36,6 +36,7 @@ describe('wait-mode-fsm', () => {
       clarityThreshold: 0.85,
       centsTolerance: 35,
       holdDurationMs: 60,
+      dynamicHoldDuration: false,
     });
 
     // Low clarity breath noise should not trigger TRACKING
@@ -63,6 +64,7 @@ describe('wait-mode-fsm', () => {
       clarityThreshold: 0.85,
       holdDurationMs: 50,
       reattackDipRatio: 0.45,
+      dynamicHoldDuration: false,
     });
 
     // Hold first E4 until it advances -> enters WAIT_REATTACK
