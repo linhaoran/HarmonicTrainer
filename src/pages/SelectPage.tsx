@@ -158,8 +158,12 @@ export const SelectPage: React.FC = () => {
                 {parsedScore?.beatsPerMeasure || 4}/{parsedScore?.beatType || 4} 拍
               </span>
               <span>
-                同屏{' '}
-                {settings.measuresPerWindow > 0 ? `${settings.measuresPerWindow} 小节` : '完整谱'}
+                字号{' '}
+                {settings.scoreFontSize === 'small'
+                  ? '小'
+                  : settings.scoreFontSize === 'large'
+                  ? '大'
+                  : '中'}
               </span>
             </div>
 
