@@ -1,0 +1,65 @@
+.sheet-shell {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 260px;
+  background: #f8fafc;
+  border: 1px solid #2b3850;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+}
+
+.sheet-hint-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 14px;
+  background: #172031;
+  color: #94a3b8;
+  font-size: 12px;
+  border-bottom: 1px solid #25334a;
+}
+
+.sheet-progress-tag {
+  color: #7dd3fc;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.sheet-scroll-area {
+  position: relative;
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 12px 18px 28px;
+  background: #ffffff;
+  cursor: pointer;
+}
+
+.sheet-osmd-host {
+  width: 100%;
+  min-height: 220px;
+}
+
+/* Make injected harmonica tab lyrics crisp and bold */
+.sheet-osmd-host svg text {
+  user-select: none;
+}
+
+.sheet-overlay-msg {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.88);
+  color: #334155;
+  font-size: 14px;
+  font-weight: 600;
+  z-index: 20;
+}
+
+.sheet-error {
+  color: #dc2626;
+}

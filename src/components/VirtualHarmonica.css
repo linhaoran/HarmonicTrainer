@@ -1,0 +1,364 @@
+.vh-wrapper {
+  background: linear-gradient(180deg, #161b26 0%, #0f131c 100%);
+  border: 1px solid #263042;
+  border-radius: 14px;
+  padding: 12px 16px 14px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  user-select: none;
+}
+
+.vh-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.vh-status-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.vh-action-badge {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  letter-spacing: 0.02em;
+}
+
+.vh-action-blow {
+  background: rgba(59, 130, 246, 0.2);
+  color: #60a5fa;
+  border: 1px solid rgba(59, 130, 246, 0.45);
+}
+
+.vh-action-draw {
+  background: rgba(239, 68, 68, 0.2);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.45);
+}
+
+.vh-slide-badge {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(249, 115, 22, 0.22);
+  color: #fb923c;
+  border: 1px solid rgba(249, 115, 22, 0.55);
+}
+
+.vh-current-label {
+  font-size: 15px;
+  font-weight: 700;
+  color: #f1f5f9;
+  font-variant-numeric: tabular-nums;
+}
+
+.vh-reattack-hint {
+  font-size: 12px;
+  color: #fbbf24;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  border-radius: 6px;
+  padding: 2px 8px;
+}
+
+.vh-idle-text {
+  font-size: 13px;
+  color: #64748b;
+}
+
+.vh-legend {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  color: #94a3b8;
+  flex-wrap: wrap;
+}
+
+.vh-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.vh-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.vh-dot-blow {
+  background: #3b82f6;
+}
+
+.vh-dot-draw {
+  background: #ef4444;
+}
+
+.vh-dot-slide {
+  background: #f97316;
+}
+
+.vh-next-chip {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #1e293b;
+  border: 1px solid #334155;
+  color: #cbd5e1;
+}
+
+.vh-body-row {
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+
+.vh-comb {
+  flex: 1;
+  background: linear-gradient(180deg, #273041 0%, #19202d 50%, #273041 100%);
+  border: 1px solid #3c485e;
+  border-radius: 10px;
+  padding: 6px 8px;
+  position: relative;
+  overflow: visible;
+}
+
+.vh-cover-plate {
+  height: 4px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #475569, #94a3b8, #475569);
+  opacity: 0.45;
+}
+
+.vh-cover-top {
+  margin-bottom: 6px;
+}
+
+.vh-cover-bottom {
+  margin-top: 6px;
+}
+
+.vh-holes-grid {
+  display: grid;
+  gap: 5px;
+}
+
+.vh-comb-12 .vh-holes-grid {
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+}
+
+.vh-comb-16 .vh-holes-grid {
+  grid-template-columns: repeat(16, minmax(0, 1fr));
+}
+
+.vh-hole {
+  position: relative;
+  height: 56px;
+  border-radius: 7px;
+  background: #0c1018;
+  border: 1.5px solid #2b3548;
+  color: #94a3b8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
+  padding: 0;
+  overflow: visible;
+}
+
+.vh-hole:hover {
+  border-color: #64748b;
+  background: #141b28;
+}
+
+.vh-hole-low {
+  background: #101320;
+  border-color: #363050;
+}
+
+.vh-hole-num {
+  position: relative;
+  z-index: 2;
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.vh-hole-action-icon {
+  position: relative;
+  z-index: 2;
+  font-size: 10px;
+  margin-top: 2px;
+  line-height: 1;
+}
+
+/* Active Blow (Blue) */
+.vh-hole-active.vh-hole-blow {
+  background: linear-gradient(180deg, rgba(59, 130, 246, 0.35), rgba(37, 99, 235, 0.55));
+  border-color: #60a5fa;
+  color: #ffffff;
+  box-shadow: 0 0 16px rgba(59, 130, 246, 0.45);
+  transform: translateY(-2px);
+}
+
+/* Active Draw (Red) */
+.vh-hole-active.vh-hole-draw {
+  background: linear-gradient(180deg, rgba(239, 68, 68, 0.35), rgba(220, 38, 38, 0.55));
+  border-color: #f87171;
+  color: #ffffff;
+  box-shadow: 0 0 16px rgba(239, 68, 68, 0.45);
+  transform: translateY(-2px);
+}
+
+/* Active Slide accent (Orange ring) */
+.vh-hole-active.vh-hole-slide {
+  border-color: #fb923c;
+  box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.55), 0 0 18px rgba(249, 115, 22, 0.45);
+}
+
+/* Next-note preview on another hole */
+.vh-hole-next.vh-hole-next-blow {
+  border: 2px dashed rgba(96, 165, 250, 0.75);
+  background: rgba(59, 130, 246, 0.12);
+  color: #bfdbfe;
+}
+
+.vh-hole-next.vh-hole-next-draw {
+  border: 2px dashed rgba(248, 113, 113, 0.75);
+  background: rgba(239, 68, 68, 0.12);
+  color: #fecaca;
+}
+
+.vh-hole-next.vh-hole-next-slide {
+  border-color: rgba(251, 146, 60, 0.85);
+}
+
+.vh-hole-next-tag {
+  font-size: 9px;
+  opacity: 0.9;
+  margin-top: 2px;
+}
+
+/* Same-hole next-note top preview dot */
+.vh-same-hole-dot {
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 2px solid #0f172a;
+  z-index: 4;
+}
+
+.vh-same-hole-blow {
+  background: rgba(96, 165, 250, 0.9);
+}
+
+.vh-same-hole-draw {
+  background: rgba(248, 113, 113, 0.9);
+}
+
+.vh-same-hole-slide {
+  box-shadow: 0 0 0 2px #f97316;
+}
+
+/* Directional arrow on active hole */
+.vh-dir-arrow {
+  position: absolute;
+  top: -17px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #fbbf24;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+  z-index: 5;
+  pointer-events: none;
+}
+
+.vh-dir-right {
+  right: -4px;
+}
+
+.vh-dir-left {
+  left: -4px;
+}
+
+/* Hold progress fill */
+.vh-hold-fill {
+  position: absolute;
+  inset: 0;
+  background: rgba(34, 197, 94, 0.35);
+  transform-origin: bottom;
+  border-radius: 5px;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* Right-side chromatic slide button */
+.vh-slide-assembly {
+  display: flex;
+  align-items: center;
+  margin-left: -2px;
+  padding-right: 4px;
+}
+
+.vh-slide-stem {
+  width: 10px;
+  height: 10px;
+  background: linear-gradient(180deg, #94a3b8, #475569);
+}
+
+.vh-slide-button {
+  width: 30px;
+  height: 36px;
+  border-radius: 0 10px 10px 0;
+  background: linear-gradient(180deg, #64748b, #334155);
+  border: 1.5px solid #94a3b8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.1s ease, background 0.12s ease, box-shadow 0.12s ease;
+}
+
+.vh-slide-button.vh-slide-pressed {
+  transform: translateX(-8px) scaleX(0.92);
+  background: linear-gradient(180deg, #fb923c, #ea580c);
+  border-color: #fed7aa;
+  box-shadow: 0 0 16px rgba(249, 115, 22, 0.65);
+}
+
+.vh-slide-button.vh-slide-preview {
+  border-color: rgba(251, 146, 60, 0.8);
+  box-shadow: 0 0 10px rgba(249, 115, 22, 0.3);
+}
+
+.vh-slide-text {
+  font-size: 11px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+@media (max-width: 768px) {
+  .vh-hole {
+    height: 46px;
+  }
+  .vh-hole-num {
+    font-size: 12px;
+  }
+  .vh-slide-button {
+    width: 24px;
+    height: 30px;
+  }
+}
