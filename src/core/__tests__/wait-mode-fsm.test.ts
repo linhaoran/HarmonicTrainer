@@ -92,9 +92,9 @@ describe('wait-mode-fsm', () => {
   });
 
   it('dynamically tightens holdDurationMs on fast 16th notes and supports autoSkipOutOfRange & AB loop', () => {
-    // 16th notes (0.25 beats) at 120 BPM => 125ms per note => dynamic hold ~38ms
+    // 16th notes (0.25 beats) at 120 BPM => 125ms per note => dynamic hold tightens to 90ms floor
     const fsm = new WaitModeFSM(makeTestNotes([60, 50, 64, 67], 0.25, [1]), {
-      holdDurationMs: 60,
+      holdDurationMs: 150,
       tempoBpm: 120,
       dynamicHoldDuration: true,
       autoSkipOutOfRange: true,
@@ -103,10 +103,12 @@ describe('wait-mode-fsm', () => {
     // Enable AB loop on measure 1
     fsm.setABLoop({ enabled: true, startMeasure: 1, endMeasure: 1 });
 
-    // 40ms hold should suffice on 125ms 16th note (would fail if locked at 60ms)
+    // 40ms should NOT advance yet (below 90ms floor); 90ms should advance (below 150ms base)
     let res = fsm.processFrame(frame(60, 0));
     expect(res.advanced).toBe(false);
     res = fsm.processFrame(frame(60, 40));
+    expect(res.advanced).toBe(false);
+    res = fsm.processFrame(frame(60, 90));
     expect(res.advanced).toBe(true);
     // Index 1 is outOfRange -> automatically skipped to index 2!
     expect(res.snapshot.currentNoteIndex).toBe(2);

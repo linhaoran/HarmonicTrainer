@@ -3,13 +3,13 @@ import { sliceMusicXMLWindow } from '../score-window';
 import { SAMPLE_SCORES } from '../sample-scores';
 
 describe('score-window', () => {
-  it('slices an 8-measure score into 4-measure pages and carries forward attributes', () => {
+  it('slices a 16-measure score into 4-measure pages and carries forward attributes', () => {
     const ode = SAMPLE_SCORES.find((s) => s.id === 'ode-to-joy')!;
 
     // Page 0: measures 1..4
     const p0 = sliceMusicXMLWindow(ode.xml, 'P1', 2, 4);
     expect(p0.pageIndex).toBe(0);
-    expect(p0.totalPages).toBe(2);
+    expect(p0.totalPages).toBe(4);
     expect(p0.startMeasureNumber).toBe(1);
     expect(p0.endMeasureNumber).toBe(4);
     expect(p0.windowStartBeat).toBe(0);
@@ -34,7 +34,7 @@ describe('score-window', () => {
     const ode = SAMPLE_SCORES.find((s) => s.id === 'ode-to-joy')!;
     const full = sliceMusicXMLWindow(ode.xml, 'P1', 5, 0);
     expect(full.startMeasureNumber).toBe(1);
-    expect(full.endMeasureNumber).toBe(8);
+    expect(full.endMeasureNumber).toBe(16);
     expect(full.windowStartBeat).toBe(0);
   });
 });
