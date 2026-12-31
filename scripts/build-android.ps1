@@ -46,32 +46,9 @@ if (-not (Test-Path 'android')) {
   Write-Host '[3/5] 检测到已有 android/ 工程，跳过初始化。' -ForegroundColor DarkGray
 }
 
-# 4. 自动注入麦克风录音权限与默认横屏配置到 AndroidManifest.xml
-$manifestPath = 'android\app\src\main\AndroidManifest.xml'
-if (Test-Path $manifestPath) {
-  Write-Host '[4/5] 校验并注入麦克风权限及默认横屏配置...' -ForegroundColor Yellow
-  $manifest = Get-Content -Raw -Encoding UTF8 $manifestPath
-  $permissionsToEnsure = @(
-    '<uses-permission android:name="android.permission.RECORD_AUDIO" />',
-    '<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />',
-    '<uses-feature android:name="android.hardware.microphone" android:required="true" />'
-  )
-  $changed = $false
-  foreach ($perm in $permissionsToEnsure) {
-    if ($manifest -notmatch [regex]::Escape($perm)) {
-      $manifest = $manifest -replace '(<application\b)', "$perm`r`n    `$1"
-      $changed = $true
-    }
-  }
-  if ($manifest -notmatch 'android:screenOrientation=') {
-    $manifest = $manifest -replace '(<activity\b)', "`$1 android:screenOrientation=`"sensorLandscape`""
-    $changed = $true
-  }
-  if ($changed) {
-    Set-Content -Path $manifestPath -Value $manifest -Encoding UTF8
-    Write-Host '已自动更新 AndroidManifest.xml（麦克风权限 + 默认横屏）。' -ForegroundColor Green
-  }
-}
+# 4. 自动注入麦克风权限、默认横屏、沉浸式隐藏状态栏与挖孔区全屏铺满配置
+Write-Host '[4/5] 写入原生 Android 权限、默认横屏及沉浸式全屏配置...' -ForegroundColor Yellow
+node scripts/patch-android-native.mjs
 
 # 5. 同步 Web 产物并调用 Gradle 编译 APK
 Write-Host '[5/5] 同步资源并编译 Android APK...' -ForegroundColor Yellow
