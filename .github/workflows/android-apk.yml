@@ -40,12 +40,16 @@ jobs:
           npx cap sync android
 
       - name: Restore fixed debug keystore (enables overwrite install without uninstalling)
-        if: ${{ secrets.ANDROID_DEBUG_KEYSTORE_B64 != '' }}
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_B64 }}
         run: |
-          mkdir -p ~/.android
-          printf '%s' "$KEYSTORE_B64" | tr -d '\r\n' | base64 -d > ~/.android/debug.keystore
+          if [ -n "$KEYSTORE_B64" ]; then
+            mkdir -p ~/.android
+            printf '%s' "$KEYSTORE_B64" | tr -d '\r\n' | base64 -d > ~/.android/debug.keystore
+            echo "Restored fixed debug keystore."
+          else
+            echo "ANDROID_DEBUG_KEYSTORE_B64 not set; using default generated debug keystore."
+          fi
 
       - name: Build Debug APK
         working-directory: android
