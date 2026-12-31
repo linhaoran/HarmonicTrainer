@@ -156,3 +156,29 @@ public class MainActivity extends BridgeActivity {
   fs.writeFileSync(mainActivityPath, mainActivitySource, 'utf8');
   console.log('[patch-android-native] Updated MainActivity.java for immersive fullscreen & cutout fill');
 }
+
+// 4. Patch android/app/build.gradle: explicitly bind signingConfigs.debug to android/app/debug.keystore when present
+//    (prevents AGP from ignoring ~/.android/debug.keystore when ANDROID_USER_HOME / ANDROID_SDK_HOME differs in CI)
+const appBuildGradlePath = path.join(androidRoot, 'app', 'build.gradle');
+const localDebugKeystore = path.join(androidRoot, 'app', 'debug.keystore');
+if (fs.existsSync(appBuildGradlePath) && fs.existsSync(localDebugKeystore)) {
+  let gradle = fs.readFileSync(appBuildGradlePath, 'utf8');
+  if (!gradle.includes("storeFile file('debug.keystore')")) {
+    const signingBlock = `    signingConfigs {
+        debug {
+            storeFile file('debug.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+    }
+    buildTypes {`;
+    gradle = gradle.replace(/^\s*buildTypes\s*\{/m, signingBlock);
+    gradle = gradle.replace(
+      /(buildTypes\s*\{[\s\S]*?debug\s*\{)/m,
+      `$1\n            signingConfig signingConfigs.debug`
+    );
+    fs.writeFileSync(appBuildGradlePath, gradle, 'utf8');
+    console.log('[patch-android-native] Bound signingConfigs.debug to android/app/debug.keystore');
+  }
+}

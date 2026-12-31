@@ -31,32 +31,38 @@ jobs:
       - name: Build web assets
         run: npm run build
 
-      - name: Add Capacitor Android & patch immersive fullscreen + cutout + permissions
+      - name: Add Capacitor Android
         run: |
           if [ ! -d "android" ]; then
             npx cap add android
           fi
-          node scripts/patch-android-native.mjs
-          npx cap sync android
 
       - name: Restore fixed debug keystore (enables overwrite install without uninstalling)
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_B64 }}
         run: |
           if [ -n "$KEYSTORE_B64" ]; then
-            mkdir -p "$HOME/.android"
-            printf '%s' "$KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > "$HOME/.android/debug.keystore"
-            echo "Restored fixed debug keystore."
-            keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey | grep -E "SHA256:|SHA1:" || true
+            mkdir -p "$HOME/.android" android/app
+            printf '%s' "$KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > android/app/debug.keystore
+            cp android/app/debug.keystore "$HOME/.android/debug.keystore"
+            echo "Restored fixed debug keystore to android/app/debug.keystore"
+            keytool -list -v -keystore android/app/debug.keystore -storepass android -alias androiddebugkey | grep -E "SHA256:|SHA1:" || true
           else
             echo "::warning::ANDROID_DEBUG_KEYSTORE_B64 not set; using default generated debug keystore."
           fi
+
+      - name: Patch Android native configs & bind fixed keystore
+        run: |
+          node scripts/patch-android-native.mjs
+          npx cap sync android
 
       - name: Build Debug APK
         working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
+          echo "=== Verifying actual APK signature ==="
+          keytool -printcert -jarfile app/build/outputs/apk/debug/app-debug.apk | grep -E "SHA256:|SHA1:" || true
 
       - name: Upload HarmonicTrainer APK
         uses: actions/upload-artifact@v4
