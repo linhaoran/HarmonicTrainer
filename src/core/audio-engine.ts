@@ -118,11 +118,11 @@ export class HarmonicaAudioEngine {
       numberOfInputs: 1,
       numberOfOutputs: 0,
       processorOptions: {
-        windowSize: 1024,
-        hopSize: 256,
+        windowSize: 2048,
+        hopSize: 512,
         minFreq: 120,
         maxFreq: 2600,
-        yinThreshold: 0.2,
+        yinThreshold: 0.15,
         silenceRms: 0.003,
       },
     });

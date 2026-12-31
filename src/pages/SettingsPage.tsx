@@ -276,8 +276,9 @@ export const SettingsPage: React.FC = () => {
                 onChange={(e) => updateSettings({ centsTolerance: parseInt(e.target.value, 10) })}
               >
                 <option value={45}>新手 ±45¢</option>
-                <option value={35}>默认 ±35¢</option>
+                <option value={35}>宽松 ±35¢</option>
                 <option value={30}>标准 ±30¢</option>
+                <option value={25}>默认 ±25¢</option>
                 <option value={15}>严格 ±15¢</option>
               </select>
             </div>
@@ -291,8 +292,9 @@ export const SettingsPage: React.FC = () => {
                 onChange={(e) => updateSettings({ clarityThreshold: parseFloat(e.target.value) })}
               >
                 <option value={0.78}>高音宽松 ≥ 0.78</option>
-                <option value={0.85}>标准推荐 ≥ 0.85</option>
-                <option value={0.88}>严格抗噪 ≥ 0.88</option>
+                <option value={0.85}>标准 ≥ 0.85</option>
+                <option value={0.9}>默认高精 ≥ 0.90</option>
+                <option value={0.93}>极严抗噪 ≥ 0.93</option>
               </select>
             </div>
 
@@ -313,7 +315,7 @@ export const SettingsPage: React.FC = () => {
             <label className="set-toggle-row">
               <span>
                 <strong>快歌动态保持时长</strong>
-                <small>短音符自动缩至 35–40ms 确认</small>
+                <small>短音符最低保持 90ms 确认</small>
               </span>
               <input
                 type="checkbox"

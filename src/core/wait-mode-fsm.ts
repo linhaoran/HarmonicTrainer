@@ -29,9 +29,9 @@ export interface WaitModeSnapshot {
 
 const DEFAULT_CONFIG: WaitModeConfig = {
   rmsGate: 0.012,
-  clarityThreshold: 0.85,
-  centsTolerance: 35,
-  holdDurationMs: 60,
+  clarityThreshold: 0.9,
+  centsTolerance: 25,
+  holdDurationMs: 150,
   reattackDipRatio: 0.45,
   refA4: 440,
   tempoBpm: 90,
@@ -259,9 +259,9 @@ export class WaitModeFSM {
     if (!this.config.dynamicHoldDuration) return base;
     const bpm = this.config.tempoBpm ?? 90;
     const noteMs = note.durationBeats * (60000 / Math.max(30, bpm));
-    // For rapid passages (e.g., 16th note at >= 120 BPM => <= 125ms), tighten hold to 35~40ms
-    if (noteMs <= 160) {
-      return Math.min(base, Math.max(35, Math.round(noteMs * 0.3)));
+    // For rapid passages, shorten gently while keeping a 90ms stability floor
+    if (noteMs <= 220) {
+      return Math.min(base, Math.max(90, Math.round(noteMs * 0.45)));
     }
     return base;
   }
