@@ -362,3 +362,38 @@
     height: 30px;
   }
 }
+
+/* Compact landscape phone ergonomics: keep status header & all holes 100% visible */
+@media (max-height: 520px) {
+  .vh-wrapper {
+    border-radius: 10px;
+    padding: 5px 10px 7px;
+  }
+  .vh-header {
+    margin-bottom: 4px;
+    gap: 6px;
+  }
+  .vh-action-badge,
+  .vh-slide-badge {
+    font-size: 11px;
+    padding: 2px 7px;
+  }
+  .vh-current-label {
+    font-size: 13px;
+  }
+  .vh-legend {
+    font-size: 10px;
+    gap: 8px;
+  }
+  .vh-hole {
+    height: 38px;
+  }
+  .vh-slide-button {
+    height: 30px;
+    width: 26px;
+  }
+  .vh-dir-arrow {
+    top: -14px;
+    font-size: 11px;
+  }
+}

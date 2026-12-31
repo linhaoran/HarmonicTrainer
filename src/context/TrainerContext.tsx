@@ -39,6 +39,7 @@ import {
 
 export type AppPage = 'select' | 'play' | 'settings';
 export type ScoreFontSize = 'small' | 'medium' | 'large';
+export type Handedness = 'right' | 'left';
 
 export const SCORE_FONT_ZOOM: Record<ScoreFontSize, number> = {
   small: 0.72,
@@ -55,6 +56,8 @@ export interface PersistedSettings {
   tabStyle: TabNotationStyle;
   /** Sheet music zoom preset: small / medium / large */
   scoreFontSize: ScoreFontSize;
+  /** Dominant hand layout preset: right (default) / left */
+  handedness: Handedness;
   speedRate: number;
   dynamicHoldDuration: boolean;
   autoSkipOutOfRange: boolean;
@@ -75,6 +78,7 @@ function loadSettings(): PersistedSettings {
     clarityThreshold: 0.85,
     tabStyle: 'paren',
     scoreFontSize: 'medium',
+    handedness: 'right',
     speedRate: 1.0,
     dynamicHoldDuration: true,
     autoSkipOutOfRange: false,

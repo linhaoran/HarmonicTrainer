@@ -397,8 +397,25 @@
   cursor: not-allowed;
 }
 
+/* Left-handed ergonomic layout: swap score library & CTA column so primary buttons sit under left thumb */
+.sel-page[data-handed='left'] .sel-header {
+  flex-direction: row-reverse;
+}
+
+.sel-page[data-handed='left'] .sel-library {
+  order: 2;
+}
+
+.sel-page[data-handed='left'] .sel-detail {
+  order: 1;
+}
+
 @media (max-width: 720px) {
   .sel-grid {
     grid-template-columns: 1fr;
+  }
+  .sel-page[data-handed='left'] .sel-library,
+  .sel-page[data-handed='left'] .sel-detail {
+    order: initial;
   }
 }

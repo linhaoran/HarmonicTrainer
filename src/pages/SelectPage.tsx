@@ -38,7 +38,7 @@ export const SelectPage: React.FC = () => {
   };
 
   return (
-    <div className="sel-page">
+    <div className="sel-page" data-handed={settings.handedness}>
       <header className="sel-header">
         <div className="sel-brand">
           <span className="sel-logo">♪</span>

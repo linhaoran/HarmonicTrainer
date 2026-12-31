@@ -243,6 +243,11 @@
   border-top: 1px solid #223047;
 }
 
+/* Left-handed ergonomic layout: place Return-to-Play button under left thumb */
+.set-page[data-handed='left'] .set-header {
+  flex-direction: row-reverse;
+}
+
 @media (max-width: 760px) {
   .set-grid {
     grid-template-columns: 1fr;

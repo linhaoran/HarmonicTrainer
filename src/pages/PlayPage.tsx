@@ -113,7 +113,7 @@ export const PlayPage: React.FC = () => {
     (playAlongState.phase === 'count-in' || playAlongState.phase === 'playing');
 
   return (
-    <div className="play-page">
+    <div className="play-page" data-handed={settings.handedness}>
       {/* Ultra-slim single-row performance top bar */}
       <header className="play-topbar">
         <div className="play-top-left">
@@ -249,36 +249,7 @@ export const PlayPage: React.FC = () => {
         </div>
       )}
 
-      {/* Optional 1-line Slim Mini Tuner Strip */}
-      {settings.showMiniTunerInPlay && (
-        <div className="play-mini-tuner">
-          <span className="pmt-pitch">{miniTuner ? miniTuner.pitchName : '--'}</span>
-          <div className="pmt-track">
-            <div className="pmt-center" />
-            {miniTuner && (
-              <div
-                className={`pmt-dot ${
-                  Math.abs(miniTuner.cents) <= 12
-                    ? 'ok'
-                    : Math.abs(miniTuner.cents) <= 28
-                    ? 'close'
-                    : 'off'
-                }`}
-                style={{ left: `${50 + (miniTuner.cents / 50) * 46}%` }}
-              />
-            )}
-          </div>
-          <span className="pmt-cents">
-            {miniTuner ? `${miniTuner.cents >= 0 ? '+' : ''}${miniTuner.cents}¢` : '静音'}
-          </span>
-          <span className="pmt-meta">
-            目标 {currentNote?.pitchName || '--'} · 音符 {activeNoteIndex + 1}/
-            {optimizedNotes.length}
-          </span>
-        </div>
-      )}
-
-      {/* Center: Compact Tempo + Key/Octave toolbar + single-line staff anchored at left 1/3 */}
+      {/* Center: Unified compact strip (Tempo | Mini Tuner | Key/Octave) + single-line staff */}
       <main className="play-sheet-area">
         <div className="play-sheet-toolbar" onClick={(e) => e.stopPropagation()}>
           <div className="play-tempo-bar" role="group" aria-label="曲谱速度 Tempo">
@@ -317,6 +288,34 @@ export const PlayPage: React.FC = () => {
               +
             </button>
           </div>
+
+          {settings.showMiniTunerInPlay && (
+            <div className="play-inline-tuner" aria-label="实时迷你调音条">
+              <span className="pmt-pitch">{miniTuner ? miniTuner.pitchName : '--'}</span>
+              <div className="pmt-track">
+                <div className="pmt-center" />
+                {miniTuner && (
+                  <div
+                    className={`pmt-dot ${
+                      Math.abs(miniTuner.cents) <= 12
+                        ? 'ok'
+                        : Math.abs(miniTuner.cents) <= 28
+                        ? 'close'
+                        : 'off'
+                    }`}
+                    style={{ left: `${50 + (miniTuner.cents / 50) * 46}%` }}
+                  />
+                )}
+              </div>
+              <span className="pmt-cents">
+                {miniTuner ? `${miniTuner.cents >= 0 ? '+' : ''}${miniTuner.cents}¢` : '静音'}
+              </span>
+              <span className="pmt-meta">
+                目标 {currentNote?.pitchName || '--'} · {activeNoteIndex + 1}/
+                {optimizedNotes.length}
+              </span>
+            </div>
+          )}
 
           <div
             className="play-key-bar"

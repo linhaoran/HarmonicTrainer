@@ -1,7 +1,7 @@
 import React from 'react';
 import { ReferencePitch, TabNotationStyle } from '../types/music';
 import { ScreenOrientationMode } from '../core/orientation';
-import { ScoreFontSize, useTrainer } from '../context/TrainerContext';
+import { Handedness, ScoreFontSize, useTrainer } from '../context/TrainerContext';
 import { HarmonicaTuner } from '../components/HarmonicaTuner';
 import './SettingsPage.css';
 
@@ -9,6 +9,11 @@ const ORIENTATION_OPTIONS: Array<{ value: ScreenOrientationMode; label: string }
   { value: 'landscape', label: '横屏（推荐）' },
   { value: 'portrait', label: '竖屏' },
   { value: 'auto', label: '跟随系统' },
+];
+
+const HANDEDNESS_OPTIONS: Array<{ value: Handedness; label: string }> = [
+  { value: 'right', label: '右手惯用（默认）' },
+  { value: 'left', label: '左手惯用' },
 ];
 
 const FONT_SIZE_OPTIONS: Array<{ value: ScoreFontSize; label: string }> = [
@@ -35,7 +40,7 @@ export const SettingsPage: React.FC = () => {
   } = useTrainer();
 
   return (
-    <div className="set-page">
+    <div className="set-page" data-handed={settings.handedness}>
       <header className="set-header">
         <div className="set-header-left">
           <button type="button" className="set-back-btn" onClick={() => setPage('select')}>
@@ -65,6 +70,25 @@ export const SettingsPage: React.FC = () => {
                   type="button"
                   className={settings.orientationMode === opt.value ? 'active' : ''}
                   onClick={() => updateSettings({ orientationMode: opt.value })}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="set-item">
+            <div>
+              <strong>惯用手（左右手）</strong>
+              <small>高频按钮（识音、升降调、开始演奏）自动靠向惯用手拇指区</small>
+            </div>
+            <div className="set-seg">
+              {HANDEDNESS_OPTIONS.map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  className={settings.handedness === opt.value ? 'active' : ''}
+                  onClick={() => updateSettings({ handedness: opt.value })}
                 >
                   {opt.label}
                 </button>
