@@ -269,6 +269,23 @@
   flex-direction: column;
 }
 
+/* Floating Tempo bar on top-left of sheet music */
+.play-tempo-bar {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  z-index: 15;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 5px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.86);
+  border: 1px solid rgba(51, 65, 85, 0.85);
+  backdrop-filter: blur(4px);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+}
+
 /* Floating Key & Octave quick bar on top-right of sheet music */
 .play-key-bar {
   position: absolute;

@@ -669,9 +669,9 @@ export const PracticePage: React.FC = () => {
                 type="button"
                 className="ctrl-btn-sm ctrl-btn-accent"
                 onClick={handleSimulateCorrectNote}
-                title="无口琴时可点击模拟吹对当前音符，验证状态机与游标推进"
+                title="无口琴时可点击模拟吹奏当前音符，验证状态机与游标推进"
               >
-                模拟吹对
+                模拟吹奏
               </button>
               {waitSnapshot.isCompleted && (
                 <span className="done-badge">✓ 全曲跟音完成！</span>

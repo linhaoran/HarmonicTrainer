@@ -212,9 +212,12 @@ export class HarmonicaAudioEngine {
     filter.frequency.setValueAtTime(Math.min(3200, freq * 3.5), now);
     filter.Q.value = 1.2;
 
+    const attack = Math.min(0.03, durationSec * 0.2);
+    const releaseStart = Math.max(attack + 0.01, durationSec - Math.min(0.08, durationSec * 0.25));
+
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(0.18, now + 0.03);
-    gain.gain.setValueAtTime(0.16, now + durationSec - 0.08);
+    gain.gain.exponentialRampToValueAtTime(0.18, now + attack);
+    gain.gain.setValueAtTime(0.16, now + releaseStart);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
 
     osc1.connect(filter);

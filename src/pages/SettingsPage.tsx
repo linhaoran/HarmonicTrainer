@@ -105,7 +105,7 @@ export const SettingsPage: React.FC = () => {
 
           <label className="set-toggle-row">
             <span>
-              <strong>演奏页显示「模拟吹对」按钮</strong>
+              <strong>演奏页显示「模拟吹奏」按钮</strong>
               <small>手边无口琴时用于测试推进逻辑</small>
             </span>
             <input

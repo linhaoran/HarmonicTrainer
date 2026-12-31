@@ -121,6 +121,8 @@ export interface TrainerContextValue {
   // Practice Mode & Controls
   mode: PracticeMode;
   setMode: (m: PracticeMode) => void;
+  tempoBpm: number;
+  setTempoBpm: (bpm: number) => void;
   abLoop: ABLoopRange;
   setAbLoop: (loop: ABLoopRange) => void;
   activeNoteIndex: number;
@@ -171,8 +173,9 @@ export const TrainerProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [transposeSemitones, setTransposeSemitones] = useState<number>(0);
   const [overrides, setOverrides] = useState<Record<string, TabOption>>({});
 
-  // Mode & AB loop
+  // Mode, Tempo & AB loop
   const [mode, setModeState] = useState<PracticeMode>('wait');
+  const [tempoBpm, setTempoBpmState] = useState<number>(96);
   const [abLoop, setAbLoop] = useState<ABLoopRange>({
     enabled: false,
     startMeasure: 1,
@@ -280,6 +283,16 @@ export const TrainerProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const currentNote = optimizedNotes[activeNoteIndex] || null;
   const nextNote = optimizedNotes[activeNoteIndex + 1] || null;
 
+  // Sync tempoBpm whenever a new score is loaded
+  useEffect(() => {
+    if (!parsedScore?.tempoBpm) return;
+    setTempoBpmState(Math.max(40, Math.min(240, Math.round(parsedScore.tempoBpm))));
+  }, [selectedSampleId, parsedScore?.tempoBpm]);
+
+  const setTempoBpm = useCallback((bpm: number) => {
+    setTempoBpmState(Math.max(40, Math.min(240, Math.round(bpm))));
+  }, []);
+
   // Keep AB loop bounds valid
   useEffect(() => {
     if (!parsedScore) return;
@@ -314,7 +327,7 @@ export const TrainerProvider: React.FC<{ children: React.ReactNode }> = ({ child
       holdDurationMs: 60,
       reattackDipRatio: 0.45,
       refA4: settings.refA4,
-      tempoBpm: parsedScore.tempoBpm,
+      tempoBpm,
       dynamicHoldDuration: settings.dynamicHoldDuration,
       autoSkipOutOfRange: settings.autoSkipOutOfRange,
     });
@@ -336,6 +349,7 @@ export const TrainerProvider: React.FC<{ children: React.ReactNode }> = ({ child
       clarityThreshold: settings.clarityThreshold,
       centsTolerance: settings.centsTolerance,
       refA4: settings.refA4,
+      tempoBpm,
       dynamicHoldDuration: settings.dynamicHoldDuration,
       autoSkipOutOfRange: settings.autoSkipOutOfRange,
     });
@@ -350,6 +364,7 @@ export const TrainerProvider: React.FC<{ children: React.ReactNode }> = ({ child
     settings.clarityThreshold,
     settings.centsTolerance,
     settings.refA4,
+    tempoBpm,
     settings.dynamicHoldDuration,
     settings.autoSkipOutOfRange,
   ]);
@@ -512,7 +527,7 @@ export const TrainerProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const pa = new PlayAlongEngine(
       optimizedNotes,
       {
-        baseBpm: parsedScore.tempoBpm,
+        baseBpm: tempoBpm,
         speedRate: settings.speedRate,
         beatsPerMeasure: parsedScore.beatsPerMeasure,
         countInBeats: parsedScore.beatsPerMeasure,
@@ -527,7 +542,7 @@ export const TrainerProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const initialState = pa.start(audio.getAudioTimeMs());
     setPlayAlongState(initialState);
     startPlayAlongLoop();
-  }, [parsedScore, optimizedNotes, micActive, settings, abLoop, startPlayAlongLoop]);
+  }, [parsedScore, optimizedNotes, micActive, settings, tempoBpm, abLoop, startPlayAlongLoop]);
 
   const selectSample = useCallback((sampleId: string) => {
     const found = SAMPLE_SCORES.find((s) => s.id === sampleId);
@@ -612,14 +627,18 @@ export const TrainerProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const playCurrentReferenceNote = useCallback(() => {
     if (!currentNote) return;
-    audioEngineRef.current?.playReferenceNote(currentNote.midi, settings.refA4, 0.5);
-  }, [currentNote, settings.refA4]);
+    const beatSec = 60 / Math.max(40, Math.min(240, tempoBpm));
+    const durationSec = Math.max(0.12, currentNote.durationBeats * beatSec * 0.94);
+    audioEngineRef.current?.playReferenceNote(currentNote.midi, settings.refA4, durationSec);
+  }, [currentNote, settings.refA4, tempoBpm]);
 
   const simulateCorrectNote = useCallback(() => {
     if (!currentNote || !audioEngineRef.current) return;
-    audioEngineRef.current.playReferenceNote(currentNote.midi, settings.refA4, 0.28);
+    const beatSec = 60 / Math.max(40, Math.min(240, tempoBpm));
+    const durationSec = Math.max(0.12, currentNote.durationBeats * beatSec * 0.94);
+    audioEngineRef.current.playReferenceNote(currentNote.midi, settings.refA4, durationSec);
     audioEngineRef.current.emitSimulatedNote(currentNote.midi, settings.refA4);
-  }, [currentNote, settings.refA4]);
+  }, [currentNote, settings.refA4, tempoBpm]);
 
   const value: TrainerContextValue = {
     page,
@@ -642,6 +661,8 @@ export const TrainerProvider: React.FC<{ children: React.ReactNode }> = ({ child
     restoreAutoTab,
     mode,
     setMode,
+    tempoBpm,
+    setTempoBpm,
     abLoop,
     setAbLoop,
     activeNoteIndex,

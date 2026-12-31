@@ -24,6 +24,8 @@ export const PlayPage: React.FC = () => {
     restoreAutoTab,
     mode,
     setMode,
+    tempoBpm,
+    setTempoBpm,
     abLoop,
     setAbLoop,
     activeNoteIndex,
@@ -160,9 +162,9 @@ export const PlayPage: React.FC = () => {
                   type="button"
                   className="play-mini-btn play-mini-accent"
                   onClick={simulateCorrectNote}
-                  title="模拟吹对当前音符"
+                  title="按当前 Tempo 与音符时值模拟吹奏"
                 >
-                  模拟吹对
+                  模拟吹奏
                 </button>
               )}
               {waitSnapshot.isCompleted && <span className="play-done-tag">✓ 完成</span>}
@@ -276,8 +278,49 @@ export const PlayPage: React.FC = () => {
         </div>
       )}
 
-      {/* Center: Continuous single-line staff anchored at left 1/3 + floating Key/Octave bar */}
+      {/* Center: Continuous single-line staff anchored at left 1/3 + floating Tempo & Key/Octave bars */}
       <main className="play-sheet-area">
+        <div
+          className="play-tempo-bar"
+          role="group"
+          aria-label="曲谱速度 Tempo"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <button
+            type="button"
+            className="pkb-btn"
+            disabled={tempoBpm <= 40}
+            onClick={() => setTempoBpm(tempoBpm - 5)}
+            title="降低速度 (-5 BPM)"
+          >
+            -
+          </button>
+          <button
+            type="button"
+            className={`pkb-status ${
+              parsedScore && tempoBpm !== Math.round(parsedScore.tempoBpm) ? 'shifted' : ''
+            }`}
+            onClick={() => parsedScore && setTempoBpm(parsedScore.tempoBpm)}
+            disabled={!parsedScore || tempoBpm === Math.round(parsedScore.tempoBpm)}
+            title={
+              parsedScore
+                ? `点击恢复原速 (${Math.round(parsedScore.tempoBpm)} BPM)`
+                : '当前速度'
+            }
+          >
+            {tempoBpm} BPM
+          </button>
+          <button
+            type="button"
+            className="pkb-btn"
+            disabled={tempoBpm >= 240}
+            onClick={() => setTempoBpm(tempoBpm + 5)}
+            title="提高速度 (+5 BPM)"
+          >
+            +
+          </button>
+        </div>
+
         <div
           className="play-key-bar"
           role="group"
