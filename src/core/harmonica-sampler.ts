@@ -29,11 +29,29 @@ function base64DataUrlToArrayBuffer(dataUrl: string): ArrayBuffer {
 }
 
 function parseMidiJsSoundFont(scriptText: string): Record<string, string> | null {
-  const startIdx = scriptText.indexOf('{');
-  const endIdx = scriptText.lastIndexOf('}');
-  if (startIdx === -1 || endIdx <= startIdx) return null;
+  // MIDI.js soundfont files start with:
+  //   if (typeof(MIDI) === 'undefined') var MIDI = {};
+  //   if (typeof(MIDI.Soundfont) === 'undefined') MIDI.Soundfont = {};
+  //   MIDI.Soundfont.<name> = { "A0": "data:audio/mp3;base64,...", ... };
+  // Using scriptText.indexOf('{') would mistakenly match `var MIDI = {};`!
+  const assignMatch = scriptText.match(
+    /MIDI\.Soundfont(?:\.[A-Za-z0-9_]+|\[['"][^'"]+['"]\])\s*=\s*(\{[\s\S]*\})/
+  );
+
+  let jsonSlice: string | null = null;
+  if (assignMatch && assignMatch[1]) {
+    jsonSlice = assignMatch[1];
+  } else {
+    // Fallback: locate the `{` immediately preceding the first `"data:audio` entry
+    const dataIdx = scriptText.indexOf('data:audio');
+    if (dataIdx === -1) return null;
+    const startIdx = scriptText.lastIndexOf('{', dataIdx);
+    const endIdx = scriptText.lastIndexOf('}');
+    if (startIdx === -1 || endIdx <= startIdx) return null;
+    jsonSlice = scriptText.slice(startIdx, endIdx + 1);
+  }
+
   try {
-    const jsonSlice = scriptText.slice(startIdx, endIdx + 1);
     const cleaned = jsonSlice.replace(/,\s*}/g, '}');
     return JSON.parse(cleaned) as Record<string, string>;
   } catch {
