@@ -39,6 +39,14 @@ jobs:
           node scripts/patch-android-native.mjs
           npx cap sync android
 
+      - name: Restore fixed debug keystore (enables overwrite install without uninstalling)
+        if: ${{ secrets.ANDROID_DEBUG_KEYSTORE_B64 != '' }}
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_B64 }}
+        run: |
+          mkdir -p ~/.android
+          printf '%s' "$KEYSTORE_B64" | tr -d '\r\n' | base64 -d > ~/.android/debug.keystore
+
       - name: Build Debug APK
         working-directory: android
         run: |

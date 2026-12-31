@@ -41,6 +41,21 @@ npm run android:open
 2. 工作流 `.github/workflows/android-apk.yml` 会自动跑完 `npm test`、构建前端、注入安卓录音权限并编译 APK（约 3 分钟）。
 3. 在该次运行的 **Artifacts** 中直接下载 `HarmonicTrainer-debug-apk` 并传至手机安装。
 
+### 固定签名（支持直接覆盖安装，无需先卸载旧版）
+
+GitHub Actions 每次构建都是全新虚拟机，默认会随机生成新的 `~/.android/debug.keystore`，导致每次安装都提示“签名不同”。配置一次固定签名 Secret 即可永久解决：
+
+1. 在本地 PowerShell 生成一次标准调试证书并复制其 Base64：
+   ```powershell
+   mkdir -Force "$env:USERPROFILE\.android" | Out-Null
+   keytool -genkeypair -v -keystore "$env:USERPROFILE\.android\debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+   [Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:USERPROFILE\.android\debug.keystore")) | Set-Clipboard
+   ```
+2. 打开 GitHub 仓库 **Settings -> Secrets and variables -> Actions -> New repository secret**，新增：
+   - **Name**: `ANDROID_DEBUG_KEYSTORE_B64`
+   - **Secret**: 直接粘贴剪贴板中的 Base64 字符串
+3. 以后每次构建都会复用同一把证书（且与本机 Windows 打包签名一致），新 APK 可直接覆盖安装并保留本地设置。
+
 ---
 
 ## 真机安装与音频注意事项
