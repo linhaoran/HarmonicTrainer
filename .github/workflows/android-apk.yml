@@ -44,11 +44,12 @@ jobs:
           KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_B64 }}
         run: |
           if [ -n "$KEYSTORE_B64" ]; then
-            mkdir -p ~/.android
-            printf '%s' "$KEYSTORE_B64" | tr -d '\r\n' | base64 -d > ~/.android/debug.keystore
+            mkdir -p "$HOME/.android"
+            printf '%s' "$KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > "$HOME/.android/debug.keystore"
             echo "Restored fixed debug keystore."
+            keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey | grep -E "SHA256:|SHA1:" || true
           else
-            echo "ANDROID_DEBUG_KEYSTORE_B64 not set; using default generated debug keystore."
+            echo "::warning::ANDROID_DEBUG_KEYSTORE_B64 not set; using default generated debug keystore."
           fi
 
       - name: Build Debug APK
